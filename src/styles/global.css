@@ -227,7 +227,7 @@ html.snap-page {
     transition: opacity 0.3s ease;
   }
   .slide-nav.is-away { opacity: 0; pointer-events: none; }
-  .slide-count { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .slide-count { white-space: nowrap; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
   .slide-count b { color: var(--ink); }
   .slide-name { min-width: 7.5rem; font-size: 0.875rem; font-weight: 600; }
   .slide-segs { display: flex; gap: 0.25rem; }
@@ -260,4 +260,83 @@ html.snap-page {
 @media (prefers-reduced-motion: reduce) {
   html.js.snap-page main [data-reveal] { transform: none; }
   .slide-nav, .slide-seg::before { transition: none; }
+}
+
+/* ============================================================
+   Morph phần đầu trang ↔ Nghiên cứu (SPEC D17). Chỉ khi lướt ngang và cảnh 3D đang chạy
+   (html[data-stage="live"], đặt trong Hero.astro; không bật khi giảm chuyển động).
+   ============================================================ */
+@media (min-width: 768px) and (min-height: 600px) {
+  /* Sân khấu chung: cảnh 3D đứng yên phía sau mục 0–1; mục Nghiên cứu có nền trong suốt (index.astro). */
+  html[data-stage="live"] .hero-stage { position: fixed; inset: 0; }
+  /* Rời mục 0–1: ẩn hẳn để cảnh tạm dừng vẽ (IntersectionObserver trong hero-scene.ts). */
+  html[data-stage="live"][data-stage-on="0"] .hero-stage { display: none; }
+  /* Các mục sau có nền đặc và nằm trên lớp của phần đầu trang (phần đầu trang là phần tử định vị nên
+     canvas cố định của nó sẽ vẽ đè lên nền các mục không định vị) để che sân khấu khi trượt qua. */
+  html[data-stage="live"] main > .snap-section:not([data-hero], .research-section, [data-header-solid]) {
+    position: relative;
+    z-index: 1;
+    background-color: var(--bg);
+  }
+  html[data-stage="live"] main > .snap-section[aria-labelledby="products-title"] { background-color: color-mix(in srgb, var(--surface-2) 50%, var(--bg)); }
+
+  /* Phần đầu trang vào cảnh (khi quay lại từ mục khác): tên lab đến bằng Morph, các dòng còn lại nổi lên lần lượt. */
+  .snap-section.is-entering :is(.hero-eyebrow, .hero-en, .hero-cta) {
+    animation: enter-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .snap-section.is-entering .hero-eyebrow { animation-delay: 0.3s; }
+  .snap-section.is-entering .hero-en { animation-delay: 0.45s; }
+  .snap-section.is-entering .hero-cta { animation-delay: 0.55s; }
+}
+@keyframes enter-rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+/* View Transitions: nền gốc không nháy (cảnh 3D là phần sống của trang mới), chỉ các phần tử có tên mới chuyển hình. */
+:root[data-morph]::view-transition-old(root) { animation: none; opacity: 0; }
+:root[data-morph]::view-transition-new(root) { animation: none; }
+/* Tên lab ↔ tiêu đề "Hướng nghiên cứu": cùng tên nên trình duyệt nội suy vị trí và cỡ. */
+:root[data-morph] .hero.is-current #hero-title,
+:root[data-morph] .research-section.is-current #research-title { view-transition-name: m-title; }
+/* Phần chỉ có ở trạng thái cũ: đặt tên để có hiệu ứng ra thay vì biến mất. */
+:root[data-morph="in"] .hero.is-current .hero-eyebrow { view-transition-name: m-eyebrow; }
+:root[data-morph="in"] .hero.is-current .hero-en { view-transition-name: m-en; }
+:root[data-morph="in"] .hero.is-current .hero-cta { view-transition-name: m-cta; }
+:root[data-morph="out"] .research-section.is-current .exhibit-all { view-transition-name: m-all; }
+:root[data-morph="out"] .research-section.is-current .exhibit-gallery > li:nth-child(1) { view-transition-name: m-card-1; }
+:root[data-morph="out"] .research-section.is-current .exhibit-gallery > li:nth-child(2) { view-transition-name: m-card-2; }
+:root[data-morph="out"] .research-section.is-current .exhibit-gallery > li:nth-child(3) { view-transition-name: m-card-3; }
+:root[data-morph="out"] .research-section.is-current .exhibit-gallery > li:nth-child(4) { view-transition-name: m-card-4; }
+
+::view-transition-group(m-title) {
+  animation-duration: 0.95s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(m-title) { animation-duration: 0.5s; }
+::view-transition-new(m-title) { animation-duration: 0.95s; }
+::view-transition-old(m-eyebrow),
+::view-transition-old(m-en),
+::view-transition-old(m-cta),
+::view-transition-old(m-all) {
+  animation: vt-exit-up 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-old(m-en) { animation-delay: 0.04s; }
+::view-transition-old(m-cta) { animation-delay: 0.08s; }
+::view-transition-old(m-card-1),
+::view-transition-old(m-card-2),
+::view-transition-old(m-card-3),
+::view-transition-old(m-card-4) {
+  animation: vt-exit-down 0.55s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-old(m-card-2) { animation-delay: 0.05s; }
+::view-transition-old(m-card-3) { animation-delay: 0.1s; }
+::view-transition-old(m-card-4) { animation-delay: 0.15s; }
+@keyframes vt-exit-up {
+  to { opacity: 0; transform: translateY(-18px); }
+}
+@keyframes vt-exit-down {
+  to { opacity: 0; transform: translateY(40px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-section.is-entering :is(.hero-eyebrow, .hero-en, .hero-cta) { animation: none; }
 }

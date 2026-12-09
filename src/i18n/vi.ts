@@ -21,7 +21,6 @@ export const vi = {
   sections: {
     stats: "Lab qua các con số",
     research: "Hướng nghiên cứu",
-    researchLead: "Từ nhà máy điện đến bầu không khí: AI cho một hệ thống năng lượng và môi trường sạch, thông minh và bền vững.",
     products: "Sản phẩm và dự án",
     productsLead: "Kết quả ứng dụng của các hướng nghiên cứu.",
     partners: "Đối tác",

@@ -1,165 +1,262 @@
----
+﻿---
 /**
- * Mục Hướng nghiên cứu ở trang chủ, kiểu mục lục: danh sách đánh số kẻ mảnh,
- * ảnh bên trái đổi theo hướng đang trỏ chuột/focus (SPEC D15). Vừa một màn hình.
+ * Mục Hướng nghiên cứu ở trang chủ (SPEC D15). Nền là ảnh chụp từ cảnh 3D của phần đầu trang (index.astro);
+ * 4 thẻ kính mờ trong suốt nổi trên nền: sơ đồ động ở trên, tên hướng ở dưới. Ít chữ: tóm tắt nằm ở trang Nghiên cứu.
+ * Lướt ngang (máy tính/tablet): thẻ "đứng" trong cảnh 3D (SPEC D18): hai thẻ gần to ở hai bên cánh đồng, hai thẻ xa nhỏ
+ * ở đường chân trời. Khi cảnh 3D chạy, mỗi thẻ neo vào một điểm trong không gian (hero-scene trackAnchors) nên di chuyển
+ * và đổi cỡ theo camera; không có cảnh 3D thì CSS đặt thẻ ở đúng các vị trí đó trên ảnh nền.
  */
 import type { CollectionEntry } from "astro:content";
 import type { Shown } from "../lib/visibility";
 import DevFlag from "./DevFlag.astro";
 import { vi } from "../i18n/vi";
-import { researchImages } from "../data/research-images";
+import { researchDiagrams } from "../data/research-diagrams";
+import ResearchDiagram from "./ResearchDiagram.astro";
 
 interface Props {
   items: Shown<CollectionEntry<"research">>[];
 }
 const { items } = Astro.props;
-const num = (i: number) => String(i + 1).padStart(2, "0");
+// Vị trí trên màn hình ở góc nhìn Nghiên cứu: x, y (chân thẻ) theo tỉ lệ màn hình; s = cỡ (1 gần, nhỏ hơn = xa).
+const SCENE = [
+  { x: 0.18, y: 0.86, s: 1 },
+  { x: 0.82, y: 0.86, s: 1 },
+  { x: 0.4, y: 0.6, s: 0.8 },
+  { x: 0.6, y: 0.6, s: 0.8 },
+];
 ---
-<div class="ri" data-research-index>
-  <div class="ri-head">
-    <p class="eyebrow ri-eyebrow">Nghiên cứu</p>
-    <h2 id="research-title" class="mt-3 text-4xl font-bold text-white lg:text-5xl">{vi.sections.research}</h2>
-    <p class="mt-4 max-w-md text-lg text-slate-300">{vi.sections.researchLead}</p>
-    <a class="ri-all mt-6 inline-flex items-center gap-2 font-semibold text-white" href="/nghien-cuu/">
-      {vi.allResearch}
-      <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-    </a>
-  </div>
+<div class="research-exhibit">
+  <header class="exhibit-head">
+    <h2 id="research-title" class="exhibit-heading">{vi.sections.research}</h2>
+    <a class="exhibit-all" href="/nghien-cuu/">{vi.allResearch} <span aria-hidden="true">→</span></a>
+  </header>
 
-  <div class="ri-figure" aria-hidden="true">
-    {
-      items.map(({ entry: r }, i) =>
-        researchImages[r.id] ? (
-          <img class:list={["ri-img", i === 0 && "is-active"]} data-ri-img src={researchImages[r.id]} width="480" height="480" loading="lazy" decoding="async" alt="" />
-        ) : (
-          <span class:list={["ri-img", i === 0 && "is-active"]} data-ri-img />
-        ),
-      )
-    }
-  </div>
-
-  <ol class="ri-list" role="list">
-    {
-      items.map(({ entry: r, hidden }, i) => (
-        <li class:list={[hidden && "dev-hidden"]}>
-          <a class:list={["ri-row", i === 0 && "is-active"]} data-ri-row href={`/nghien-cuu/#${r.id}`} aria-labelledby={`ri-${r.id}`}>
-            <span class="deco-num ri-num" data-num={num(i)} aria-hidden="true"></span>
-            <div class="min-w-0">
-              {hidden && <span class="mb-2 block"><DevFlag label={vi.dev.hidden} note={vi.dev.researchDraft} /></span>}
-              <h3 id={`ri-${r.id}`} class="text-xl font-bold text-white xl:text-2xl">{r.data.title}</h3>
-              {r.data.titleEn && <span class="mt-1 block text-sm text-slate-400" lang="en">{r.data.titleEn}</span>}
-              <span class="mt-2 block text-base leading-relaxed text-slate-300">{r.data.summary}</span>
+  <ul class="exhibit-gallery" role="list" data-scene-gallery>
+    {items.map(({ entry, hidden }, i) => {
+      const at = SCENE[i % SCENE.length];
+      return (
+      <li
+        class:list={["scene-slot", hidden && "dev-hidden"]}
+        style={`--i:${i};--x:${at.x};--y:${at.y};--s:${at.s};z-index:${at.s === 1 ? 2 : 1}`}
+        data-scene-slot
+        data-x={at.x}
+        data-y={at.y}
+        data-s={at.s}
+      >
+        <a class:list={["glass", `tone-${i % 4}`]} href={`/nghien-cuu/#${entry.id}`} aria-labelledby={`rcard-${entry.id}`}>
+          {researchDiagrams[entry.id] && (
+            <div class="glass-art">
+              <ResearchDiagram researchId={entry.id} animated bare plain />
             </div>
-            <svg class="ri-arrow size-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </a>
-        </li>
-      ))
-    }
-  </ol>
+          )}
+          <div class="glass-copy">
+            {hidden && <DevFlag label={vi.dev.hidden} note={vi.dev.researchDraft} />}
+            <h3 id={`rcard-${entry.id}`} class="glass-title">{entry.data.title}</h3>
+            {entry.data.titleEn && <span class="glass-en" lang="en">{entry.data.titleEn}</span>}
+          </div>
+        </a>
+      </li>
+      );
+    })}
+  </ul>
 </div>
 
 <style>
-  .ri {
-    display: grid;
-    gap: 2.5rem;
+  .exhibit-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 0.75rem 2rem;
+    margin-bottom: clamp(1.25rem, 3.5vh, 2.75rem);
   }
-  .ri :focus-visible { outline-color: #8fd92f; }
-  .ri-eyebrow { color: #8fd92f; }
-  .ri-all { text-decoration: underline; text-decoration-color: #8fd92f; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-  .ri-all:hover { color: #8fd92f; }
-
-  .ri-figure { display: none; }
-
-  .ri-list { border-bottom: 1px solid rgb(255 255 255 / 0.14); }
-  .ri-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) 1.25rem;
-    gap: 1rem;
-    padding: 1.25rem 0.25rem 1.25rem 0;
-    border-top: 1px solid rgb(255 255 255 / 0.14);
+  /* Tiêu đề: chữ chuyển màu theo dải xanh của logo (lá → ngọc → trời); các màu đạt ≥3:1 (chữ lớn, đậm). */
+  .exhibit-heading {
+    font-size: clamp(2rem, 1.2rem + 2.2vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    padding-bottom: 0.08em; /* chừa chỗ cho dấu tiếng Việt khi cắt nền theo chữ */
+    background: linear-gradient(95deg, #1f6f1f 0%, #237a23 28%, #0f625b 62%, #075985 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  /* Vạch xanh lá chạy dọc đường kẻ trên của dòng đang chọn. */
-  .ri-row::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: #8fd92f;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  :global(.dark) .exhibit-heading {
+    background-image: linear-gradient(95deg, #a3e635 0%, #8fd92f 28%, #5eead4 62%, #7dd3fc 100%);
   }
-  .ri-row.is-active::before { transform: scaleX(1); }
-  .ri-num {
-    padding-top: 0.3rem;
-    font-size: 0.9375rem;
+  .exhibit-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: rgb(148 163 184);
-    transition: color 0.3s ease;
+    color: var(--exhibit-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--exhibit-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
   }
-  .ri-row.is-active .ri-num { color: #8fd92f; }
-  .ri-arrow {
-    margin-top: 0.35rem;
-    color: rgb(148 163 184);
-    transition: transform 0.3s ease, color 0.3s ease;
-  }
-  .ri-row.is-active .ri-arrow { color: #8fd92f; transform: translateX(4px); }
+  .exhibit-all:hover { color: var(--exhibit-accent); }
 
-  @media (min-width: 1024px) {
-    .ri {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      grid-template-areas: "head list" "figure list";
-      grid-template-rows: auto 1fr;
-      column-gap: 4rem;
-      row-gap: 2rem;
+  .exhibit-gallery {
+    display: grid;
+    gap: clamp(0.875rem, 1.4vw, 1.5rem);
+  }
+
+  /* ---------- Thẻ kính mờ ---------- */
+  .tone-0 { --tone: #4caf50; --tone-text: #1f6f1f; }
+  .tone-1 { --tone: #38a3d9; --tone-text: #075985; }
+  .tone-2 { --tone: #2bb3a3; --tone-text: #0f625b; }
+  .tone-3 { --tone: #5b8def; --tone-text: #1e40af; }
+  :global(.dark) .tone-0 { --tone: #8fd92f; --tone-text: #b5e86f; }
+  :global(.dark) .tone-1 { --tone: #38bdf8; --tone-text: #8ed3f7; }
+  :global(.dark) .tone-2 { --tone: #2dd4bf; --tone-text: #7ee5d6; }
+  :global(.dark) .tone-3 { --tone: #60a5fa; --tone-text: #a5c8fb; }
+
+  .glass {
+    --pad: clamp(1rem, 1.5vw, 1.5rem);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.75rem, 1.6vh, 1.25rem);
+    padding: var(--pad);
+    border: 1px solid rgb(255 255 255 / 0.7);
+    border-radius: 1.5rem;
+    color: #0b1e2c;
+    background: linear-gradient(170deg, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.56));
+    backdrop-filter: blur(20px) saturate(1.3);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      0 20px 44px -30px rgb(11 30 44 / 0.45);
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.45s ease, background-color 0.45s ease;
+  }
+  :global(.dark) .glass {
+    color: #e6edf3;
+    border-color: rgb(255 255 255 / 0.14);
+    background: linear-gradient(170deg, rgb(14 28 44 / 0.66), rgb(10 20 32 / 0.58));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 20px 44px -30px rgb(0 0 0 / 0.7);
+  }
+
+  /* Khung sơ đồ: một tấm kính trong hơn bên trong thẻ, có quầng màu của hướng. */
+  .glass-art {
+    display: grid;
+    place-items: center;
+    padding: clamp(0.5rem, 1.2vh, 1rem) 0.75rem;
+    border-radius: 1rem;
+    background:
+      radial-gradient(70% 80% at 50% 60%, color-mix(in srgb, var(--tone) 22%, transparent), transparent 75%),
+      rgb(255 255 255 / 0.35);
+  }
+  :global(.dark) .glass-art {
+    background:
+      radial-gradient(70% 80% at 50% 60%, color-mix(in srgb, var(--tone) 18%, transparent), transparent 75%),
+      rgb(255 255 255 / 0.04);
+  }
+  .glass .glass-art > :global(.research-diagram) { width: 100%; }
+
+  .glass-copy { display: flex; flex-direction: column; gap: 0.25rem; padding-inline: 0.25rem; }
+  .glass-title {
+    font-size: clamp(1.125rem, 0.85rem + 0.6vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .glass-en {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--tone-text);
+  }
+
+  .glass:focus-visible { outline: 3px solid var(--tone-text); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) {
+    .glass:hover {
+      transform: translateY(-6px);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.85),
+        0 30px 60px -28px color-mix(in srgb, var(--tone) 60%, rgb(11 30 44 / 0.5));
     }
-    .ri-head { grid-area: head; }
-    .ri-list { grid-area: list; align-self: center; }
-    .ri-figure {
-      grid-area: figure;
-      display: block;
-      position: relative;
-      align-self: end;
-      aspect-ratio: 4 / 3;
-      max-height: 22rem;
-      overflow: hidden;
-      border-radius: 0.375rem;
-      background: rgb(255 255 255 / 0.06);
-    }
-    .ri-img {
+  }
+
+  @media (min-width: 640px) {
+    .exhibit-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* Lướt ngang: thẻ đặt trong cảnh, định vị theo mục (section), chân thẻ tại (x, y), thu nhỏ quanh chân thẻ. */
+  @media (min-width: 768px) and (min-height: 600px) {
+    .exhibit-gallery { display: block; }
+    .scene-slot {
+      --card-w: clamp(13.5rem, 19vw, 21rem);
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0;
-      transition: opacity 0.5s ease;
+      left: calc(var(--x) * 100%);
+      top: calc(var(--y) * 100%);
+      width: var(--card-w);
+      transform: translate(-50%, -100%) scale(var(--s));
+      transform-origin: 50% 100%;
     }
-    .ri-img.is-active { opacity: 1; }
+    /* Neo vào cảnh 3D: vị trí và cỡ do hero-scene chiếu ra mỗi khung (px theo khung nhìn = theo mục khi mục đang hiện). */
+    .exhibit-gallery:global(.is-tracked) .scene-slot {
+      left: 0;
+      top: 0;
+      transform: translate3d(var(--px), var(--py), 0) translate(-50%, -100%) scale(var(--ps));
+      will-change: transform;
+    }
+    /* Bóng đổ trên mặt đất dưới chân thẻ. */
+    .scene-slot::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      left: 8%;
+      right: 8%;
+      bottom: -1.1rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgb(11 30 44 / 0.32), transparent);
+      pointer-events: none;
+    }
+    :global(.dark) .scene-slot::after { background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent); }
+  }
+
+  /* Vào cảnh: thẻ nổi lên từ phía chân trời lần lượt; tiêu đề đến bằng Morph (không animate ở đây). */
+  :global(.is-entering) .exhibit-all { animation: rcard-fade 0.7s ease 0.45s both; }
+  :global(.is-entering) .glass { animation: rcard-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.3s + var(--i, 0) * 0.09s); }
+  @keyframes rcard-in {
+    from { opacity: 0; transform: translateY(48px) scale(0.96); }
+  }
+  @keyframes rcard-fade {
+    from { opacity: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ri-row::before, .ri-num, .ri-arrow, .ri-img { transition: none; }
-    .ri-row.is-active .ri-arrow { transform: none; }
+    :global(.is-entering) .glass, :global(.is-entering) .exhibit-all { animation: none; }
+    .glass { transition: none; }
+    .glass:hover { transform: none; }
   }
 </style>
 
 <script>
-  // Trỏ chuột hoặc focus vào một hướng: đánh dấu dòng đó và đổi ảnh tương ứng.
-  document.querySelectorAll<HTMLElement>("[data-research-index]").forEach((root) => {
-    const rows = [...root.querySelectorAll<HTMLElement>("[data-ri-row]")];
-    const imgs = [...root.querySelectorAll<HTMLElement>("[data-ri-img]")];
-    const select = (i: number) => {
-      rows.forEach((el, k) => el.classList.toggle("is-active", k === i));
-      imgs.forEach((el, k) => el.classList.toggle("is-active", k === i));
-    };
-    rows.forEach((row, i) => {
-      row.addEventListener("pointerenter", () => select(i));
-      row.addEventListener("focus", () => select(i));
+  import type { AnchorPoint, HeroSceneHandle } from "../scripts/hero-scene";
+
+  // Neo 4 thẻ vào cảnh 3D khi cảnh chạy (Hero.astro chia sẻ handle qua window.__heroStage / sự kiện stage:ready).
+  const gallery = document.querySelector<HTMLElement>("[data-scene-gallery]");
+  const slots = gallery ? [...gallery.querySelectorAll<HTMLElement>("[data-scene-slot]")] : [];
+  let stop: (() => void) | undefined;
+  const attach = (handle: HeroSceneHandle) => {
+    if (stop || !gallery || !slots.length) return;
+    const specs = slots.map((el) => ({ x: Number(el.dataset.x), y: Number(el.dataset.y), scale: Number(el.dataset.s) }));
+    stop = handle.trackAnchors(specs, (points: AnchorPoint[]) => {
+      gallery.classList.add("is-tracked");
+      points.forEach((p, i) => {
+        const st = slots[i].style;
+        st.setProperty("--px", `${p.x.toFixed(1)}px`);
+        st.setProperty("--py", `${p.y.toFixed(1)}px`);
+        st.setProperty("--ps", p.scale.toFixed(3));
+        st.zIndex = String(Math.max(1, Math.round(100 - p.depth))); // gần đè lên xa
+      });
     });
-  });
+  };
+  const shared = (window as Window & { __heroStage?: HeroSceneHandle }).__heroStage;
+  if (shared) attach(shared);
+  else document.addEventListener("stage:ready", (e) => attach((e as CustomEvent<HeroSceneHandle>).detail), { once: true });
 </script>

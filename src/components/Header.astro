@@ -98,6 +98,7 @@ const isCurrent = (href: string) => path.startsWith(href);
     opacity: 0;
   }
   .site-header[data-hero-overlay]:not(.is-scrolled) .nav-link { color: var(--ink); }
+  .site-header[data-hero-overlay]:not(.is-scrolled)::after { opacity: 0; }
   .site-header[data-hero-overlay]::after {
     inset: auto 0 0;
     height: 2px;
@@ -154,7 +155,15 @@ const isCurrent = (href: string) => path.startsWith(href);
       const maxScroll = scroller.scrollHeight - scroller.clientHeight + xMax;
       const progress = maxScroll > 0 ? Math.min(1, Math.max(0, (scrollY + x) / maxScroll)) : 0;
       heroHeader.style.setProperty("--reading-progress", progress.toString());
-      heroHeader.classList.toggle("is-scrolled", scrollY + x > 24);
+      // Lướt ngang: header trong suốt, hòa vào nền từng mục (như phần đầu trang); chỉ có nền khi đã xuống
+      // footer hoặc đang ở mục đánh dấu data-header-solid (nền tối, chữ menu sẽ không đọc được).
+      let solid = scrollY + x > 24;
+      if (horizontal) {
+        const slides = track!.querySelectorAll<HTMLElement>(":scope > .snap-section");
+        const current = slides[Math.round(x / Math.max(1, track!.clientWidth))];
+        solid = scrollY > 24 || !!current?.hasAttribute("data-header-solid");
+      }
+      heroHeader.classList.toggle("is-scrolled", solid);
     };
     const scheduleUpdate = () => {
       if (!frame) frame = requestAnimationFrame(updateHeader);

@@ -1,0 +1,166 @@
+---
+import site from "../data/site.json";
+import { vi } from "../i18n/vi";
+
+// "Phòng thí nghiệm" tách thành dòng nhỏ phía trên; phần tên chính là chữ lớn nhất trang.
+const PREFIX = "Phòng thí nghiệm ";
+const mainName = site.fullName.startsWith(PREFIX) ? site.fullName.slice(PREFIX.length) : site.fullName;
+const hasPrefix = mainName !== site.fullName;
+---
+<section class="hero snap-section relative isolate overflow-hidden" aria-labelledby="hero-title" data-hero data-slide-label="Giới thiệu">
+  <!-- Sân khấu 3D: điện thoại là khung riêng phía trên chữ; md trở lên là nền tràn màn hình. -->
+  <div class="hero-stage relative md:absolute md:inset-0 md:-z-10">
+    <!-- Lớp tĩnh: hiện ngay khi tải trang, dùng khi không có WebGL. -->
+    <svg class="hero-poster absolute inset-0 h-full w-full" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="hp-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="hp-sky-top"></stop>
+          <stop offset="0.52" class="hp-sky-hz"></stop>
+        </linearGradient>
+        <linearGradient id="hp-ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="hp-sky-hz"></stop>
+          <stop offset="1" class="hp-ground"></stop>
+        </linearGradient>
+        <radialGradient id="hp-sun">
+          <stop offset="0" stop-color="#ffdb9b" stop-opacity="0.8"></stop>
+          <stop offset="1" stop-color="#ffdb9b" stop-opacity="0"></stop>
+        </radialGradient>
+      </defs>
+      <rect width="1440" height="800" fill="url(#hp-sky)"></rect>
+      <circle cx="960" cy="120" r="108" fill="url(#hp-sun)"></circle>
+      <circle cx="960" cy="120" r="17" fill="#fff6dd"></circle>
+      <path class="hp-ridge" d="M0 416 Q144 362 288 393 T562 396 T840 378 T1102 396 T1440 368 V430 H0 Z"></path>
+      <rect y="416" width="1440" height="384" fill="url(#hp-ground)"></rect>
+      <g class="hp-panels">
+        <path d="M0 560 L1440 520 L1440 560 L0 610 Z"></path>
+        <path d="M0 650 L1440 600 L1440 650 L0 710 Z"></path>
+        <path d="M0 750 L1440 690 L1440 750 L0 800 Z"></path>
+      </g>
+    </svg>
+    <!-- Điện thoại: ảnh chụp sẵn của chính cảnh 3D (npm run capture:hero), không tải three.js. -->
+    <img class="hero-shot hero-shot-light absolute inset-0 h-full w-full object-cover md:hidden" src="/hero/hero-mobile-light.jpg" width="720" height="780" alt="" fetchpriority="high" decoding="async" />
+    <img class="hero-shot hero-shot-dark absolute inset-0 h-full w-full object-cover md:hidden" src="/hero/hero-mobile-dark.jpg" width="720" height="780" alt="" loading="lazy" decoding="async" />
+    <canvas class="hero-canvas absolute inset-0 h-full w-full" data-hero-canvas aria-hidden="true"></canvas>
+    <div class="hero-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  </div>
+
+  <div class="container-x hero-content relative flex flex-col pb-14 md:justify-center md:pb-12">
+    <div class="max-w-2xl lg:max-w-[44rem]">
+      <p class="eyebrow">{site.name} · {site.university}</p>
+      <h1 id="hero-title" class="mt-4 font-bold">
+        {hasPrefix && <span class="block text-xl tracking-normal text-muted sm:text-2xl">Phòng thí nghiệm</span>}
+        <span class="hero-name mt-1 block">{mainName}</span>
+      </h1>
+      <p class="mt-4 text-base font-semibold tracking-wide text-leaf sm:text-lg" lang="en">ISEE: {site.fullNameEn}</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="/lien-he/#hop-tac">
+          {vi.ctaPartner}
+          <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </a>
+        <a class="btn btn-ghost" href="/lien-he/#tham-gia">{vi.ctaJoin}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  @media (width < 768px) {
+    .hero-stage { height: calc(min(50svh, 25rem) + var(--hero-header-overlap, 0px)); }
+  }
+  @media (min-width: 768px) {
+    .hero-content {
+      min-height: calc(100svh - 4rem + var(--hero-header-overlap, 0px));
+      padding-top: calc(3rem + var(--hero-header-overlap, 0px));
+    }
+  }
+
+  /* Tên lab: chữ lớn nhất trang. */
+  .hero-name {
+    font-size: clamp(2.1rem, 1.2rem + 3.6vw, 4rem);
+    line-height: 1.06;
+    letter-spacing: -0.025em;
+  }
+  @media (min-width: 1024px) {
+    .hero-content {
+      max-width: 81rem;
+      padding-inline: 1.5rem;
+    }
+    .hero-name {
+      font-size: clamp(4rem, 1.2rem + 4.4vw, 4.25rem);
+    }
+  }
+
+  .hp-sky-top { stop-color: #8fbee1; }
+  .hp-sky-hz { stop-color: #e7ede3; }
+  .hp-ground { stop-color: #b3c28c; }
+  .hp-ridge { fill: #7b9a8c; opacity: 0.38; }
+  .hp-panels { fill: #24519b; opacity: 0.85; }
+  :global(.dark) .hp-sky-top { stop-color: #123556; }
+  :global(.dark) .hp-sky-hz { stop-color: #526e80; }
+  :global(.dark) .hp-ground { stop-color: #394d39; }
+  :global(.dark) .hp-ridge { fill: #223e44; }
+  :global(.dark) .hp-panels { fill: #1d4380; }
+
+  .hero-shot-dark { display: none; }
+  :global(.dark) .hero-shot-light { display: none; }
+  @media (width < 768px) {
+    :global(.dark) .hero-shot-dark { display: block; }
+  }
+  .hero-canvas { opacity: 0; transition: opacity 1s ease; }
+  .hero-canvas:global(.is-ready) { opacity: 1; }
+
+  /* Lớp phủ để chữ luôn đủ tương phản trên nền 3D; vẫn để lộ cảnh phía sau. */
+  .hero-scrim {
+    --hero-top-shade: linear-gradient(180deg, color-mix(in srgb, var(--bg) 58%, transparent), transparent 10rem);
+    background: var(--hero-top-shade), linear-gradient(0deg, var(--bg) 0%, transparent 30%);
+  }
+  @media (min-width: 768px) {
+    .hero-scrim {
+      background:
+        var(--hero-top-shade),
+        linear-gradient(90deg, color-mix(in srgb, var(--bg) 82%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 38%, transparent 62%),
+        linear-gradient(0deg, var(--bg) 0%, transparent 14%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-canvas { transition: none; }
+  }
+</style>
+
+<script>
+  import type { HeroSceneHandle } from "../scripts/hero-scene";
+
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-hero-canvas]");
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  let handle: HeroSceneHandle | undefined;
+
+  // three.js chỉ chạy từ 768px trở lên: trên điện thoại, khởi tạo WebGL chặn luồng chính ~3 giây
+  // (Lighthouse mobile, CPU chậm 4x) nên dùng ảnh chụp sẵn. ?force3d để xem thử/chụp ảnh.
+  const params = new URLSearchParams(location.search);
+  const force3d = params.has("force3d");
+  const staticAt = params.has("t") && Number.isFinite(Number(params.get("t"))) ? Number(params.get("t")) : undefined;
+  const wants3d = force3d || matchMedia("(min-width: 768px)").matches;
+
+  async function boot() {
+    if (!canvas || saveData || !wants3d) return;
+    try {
+      const { mountHeroScene } = await import("../scripts/hero-scene");
+      handle = await mountHeroScene(canvas, {
+        reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        staticAt,
+      });
+    } catch (err) {
+      // Không có WebGL hoặc lỗi khởi tạo: giữ lớp SVG tĩnh.
+      canvas.dataset.state = "failed";
+      console.warn("[hero] 3D scene unavailable:", err);
+    }
+  }
+
+  // Tải three.js sau khi trang đã hiện xong, để không ảnh hưởng tốc độ tải nội dung.
+  const idle = (cb: () => void) =>
+    "requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 800);
+  if (document.readyState === "complete") idle(boot);
+  else window.addEventListener("load", () => idle(boot), { once: true });
+
+  window.addEventListener("pagehide", () => handle?.destroy(), { once: true });
+</script>

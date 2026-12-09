@@ -1,0 +1,158 @@
+---
+// Trang chủ: mỗi mục là một màn hình, lướt ngang từng màn trên máy tính/tablet (SPEC D16).
+// Thứ tự: phần đầu → Nghiên cứu → Sản phẩm và dự án → Thành viên → (Tin mới) → Kêu gọi hợp tác → footer.
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../components/Hero.astro";
+import StatStrip from "../components/StatStrip.astro";
+import ResearchIndex from "../components/ResearchIndex.astro";
+import ProductCard from "../components/ProductCard.astro";
+import PartnerLogos from "../components/PartnerLogos.astro";
+import NewsCard from "../components/NewsCard.astro";
+import MemberCard from "../components/MemberCard.astro";
+import DevFlag from "../components/DevFlag.astro";
+import CtaBand from "../components/CtaBand.astro";
+import { vi } from "../i18n/vi";
+import { consented, isPublic, latest, notDraft, selectVisible } from "../lib/visibility";
+
+const dev = import.meta.env.DEV;
+const researchAll = await getCollection("research");
+const research = selectVisible(researchAll, notDraft, dev);
+const researchTitles = Object.fromEntries(researchAll.map((r) => [r.id, r.data.title]));
+const [feature, ...otherProducts] = selectVisible(await getCollection("projects"), isPublic, dev);
+// Tối đa 6 người để mục vừa một màn hình; xem đủ ở /thanh-vien/.
+const members = selectVisible(await getCollection("members"), consented, dev).slice(0, 6);
+const news = latest(await getCollection("news"), 3, dev);
+const arrow = `<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+---
+<BaseLayout snap>
+  <Hero />
+
+  <!-- Nghiên cứu -->
+  <section class="snap-section bg-navy text-white dark:bg-[#040b13]" aria-labelledby="research-title" data-slide-label="Nghiên cứu">
+    <div class="research-container container-x py-16 md:py-10">
+      <ResearchIndex items={research} />
+    </div>
+  </section>
+
+  <!-- Sản phẩm và dự án -->
+  <section class="snap-section border-t border-line bg-surface-2/50" aria-labelledby="products-title" data-slide-label="Sản phẩm và dự án">
+    <div class="container-x py-16 md:py-10">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between" data-reveal>
+        <div class="max-w-2xl">
+          <p class="eyebrow">Ứng dụng</p>
+          <h2 id="products-title" class="mt-2 text-3xl font-bold sm:text-4xl">{vi.sections.products}</h2>
+          <p class="mt-3 text-lg text-muted">{vi.sections.productsLead}</p>
+        </div>
+        <a class="link shrink-0" href="/san-pham/">{vi.allProducts}</a>
+      </div>
+
+      <div class="mt-8 grid gap-4 lg:mt-10 lg:grid-cols-3">
+        {
+          feature && (
+            <a
+              href={`/san-pham/#${feature.entry.id}`}
+              class:list={[
+                "group relative flex flex-col rounded-2xl border border-line bg-surface p-7 transition-colors hover:border-ink lg:col-span-2 lg:p-9",
+                feature.hidden && "dev-hidden",
+              ]}
+              data-reveal
+            >
+              <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+                {feature.entry.data.kind === "product" ? vi.project.product : vi.project.project}
+              </span>
+              <span class="mt-2 text-3xl font-bold transition-colors group-hover:text-leaf lg:text-4xl">{feature.entry.data.title}</span>
+              <span class="mt-3 max-w-xl text-lg text-muted">{feature.entry.data.summary}</span>
+              {feature.entry.data.facts.length > 0 && (
+                <span class="mt-6 grid gap-2 sm:grid-cols-2">
+                  {feature.entry.data.facts.map((f) => (
+                    <span class="flex gap-3">
+                      <svg class="mt-1 size-5 shrink-0 text-leaf" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                      <span>{f}</span>
+                    </span>
+                  ))}
+                </span>
+              )}
+              <span class="mt-auto inline-flex items-center gap-2 pt-8 font-semibold text-leaf">{vi.readMore} <Fragment set:html={arrow} /></span>
+            </a>
+          )
+        }
+        {otherProducts.map(({ entry, hidden }) => (
+          <div data-reveal><ProductCard entry={entry} hidden={hidden} /></div>
+        ))}
+        <div class="flex flex-col justify-between rounded-2xl bg-navy p-7 text-white lg:p-9 dark:bg-[#040b13]" data-reveal style="--reveal-delay:80ms">
+          <div>
+            <p class="text-sm font-semibold tracking-wider text-leaf-hi uppercase">Hợp tác</p>
+            <p class="mt-3 text-2xl font-bold">Có một bài toán cho lab?</p>
+            <p class="mt-3 text-slate-300">Từ dữ liệu vận hành của bạn đến một sản phẩm chạy được. Lab có thể bắt đầu bằng một bản làm thử.</p>
+          </div>
+          <a href="/lien-he/#hop-tac" class="btn mt-8 self-start bg-leaf-hi text-navy">{vi.ctaPartner}</a>
+        </div>
+      </div>
+
+      <PartnerLogos />
+    </div>
+  </section>
+
+  <!-- Thành viên -->
+  <section class="snap-section border-t border-line" aria-labelledby="members-title" data-slide-label="Thành viên">
+    <div class="container-x py-16 md:py-10">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between" data-reveal>
+        <div class="max-w-2xl">
+          <p class="eyebrow">Con người</p>
+          <h2 id="members-title" class="mt-2 text-3xl font-bold sm:text-4xl">{vi.sections.members}</h2>
+          <p class="mt-3 text-lg text-muted">{vi.sections.membersLead}</p>
+        </div>
+        <a class="link shrink-0" href="/thanh-vien/">{vi.allMembers}</a>
+      </div>
+
+      <div class="mt-8" data-reveal><StatStrip /></div>
+
+      {
+        members.length > 0 ? (
+          <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {members.map(({ entry, hidden }, i) => (
+              <div data-reveal style={`--reveal-delay:${i * 60}ms`}>
+                <MemberCard entry={entry} hidden={hidden} researchTitles={researchTitles} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div class="mt-6 flex flex-col items-start gap-5 rounded-2xl border border-dashed border-line p-8 sm:flex-row sm:items-center sm:justify-between" data-reveal>
+            <p class="text-lg text-muted">{vi.sections.membersEmpty}</p>
+            <a class="btn btn-primary" href="/lien-he/#tham-gia">{vi.ctaJoin}</a>
+          </div>
+        )
+      }
+      {dev && members.length === 0 && <p class="mt-4"><DevFlag note="chưa có thành viên nào consent: true" /></p>}
+    </div>
+  </section>
+
+  {
+    news.length > 0 && (
+      <section class="snap-section border-t border-line" aria-labelledby="news-title" data-slide-label="Tin tức">
+        <div class="container-x py-16 md:py-10">
+          <p class="eyebrow">Tin tức</p>
+          <h2 id="news-title" class="mt-2 text-3xl font-bold sm:text-4xl">{vi.sections.news}</h2>
+          <div class="mt-8 grid gap-4 md:grid-cols-3">
+            {news.map(({ entry, hidden }) => (
+              <div data-reveal><NewsCard entry={entry} hidden={hidden} /></div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <CtaBand />
+</BaseLayout>
+
+<style>
+  @media (min-width: 1440px) {
+    .research-container { max-width: 88rem; }
+  }
+</style>
+
+<script>
+  import "../scripts/section-pager";
+</script>

@@ -1,0 +1,101 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import DevFlag from "../components/DevFlag.astro";
+import { vi } from "../i18n/vi";
+import { isFilled, isPublic, selectVisible } from "../lib/visibility";
+
+const dev = import.meta.env.DEV;
+const all = selectVisible(await getCollection("projects"), isPublic, dev);
+const researchTitles = Object.fromEntries((await getCollection("research")).map((r) => [r.id, r.data.title]));
+const groups = [
+  { key: "product" as const, title: vi.project.product, items: all.filter((x) => x.entry.data.kind === "product") },
+  { key: "project" as const, title: vi.project.project, items: all.filter((x) => x.entry.data.kind === "project") },
+].filter((g) => g.items.length > 0);
+---
+<BaseLayout title="Sản phẩm và dự án" description="Sản phẩm và dự án ứng dụng các hướng nghiên cứu của ISEE Lab, trong đó có nền tảng giám sát OPTIMA.">
+  <PageHeader eyebrow="Ứng dụng" title={vi.sections.products} lead={vi.sections.productsLead} />
+
+  {groups.length === 0 && (
+    <p class="container-x py-20 text-lg text-muted">Danh sách sản phẩm và dự án đang được cập nhật.</p>
+  )}
+
+  {
+    groups.map((g) => (
+      <section class="container-x py-14 sm:py-16" aria-labelledby={`g-${g.key}`}>
+        <h2 id={`g-${g.key}`} class="text-sm font-semibold tracking-wider text-muted uppercase">{g.title}</h2>
+        <div class="mt-6 space-y-6">
+          {g.items.map(({ entry, hidden }) => {
+            const d = entry.data;
+            const meta = [
+              [vi.project.partner, d.partner],
+              [vi.project.years, d.years],
+              [vi.project.status, d.status ? vi.project[d.status] : undefined],
+            ] as const;
+            return (
+              <article
+                id={entry.id}
+                class:list={["grid gap-8 rounded-2xl border border-line bg-surface p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]", hidden && "dev-hidden"]}
+                data-reveal
+              >
+                <div>
+                  {hidden && <p class="mb-4"><DevFlag label={vi.dev.hidden} note={vi.dev.needPublic} /></p>}
+                  <h3 class="text-3xl font-bold">{d.title}</h3>
+                  <p class="mt-3 text-lg text-muted">{d.summary}</p>
+                  {d.goal && (
+                    <>
+                      <h4 class="eyebrow mt-8">{vi.project.goal}</h4>
+                      <p class="mt-2">{d.goal}</p>
+                    </>
+                  )}
+                  {d.facts.length > 0 && (
+                    <ul class="mt-6 space-y-2">
+                      {d.facts.map((f) => (
+                        <li class="flex gap-3">
+                          <svg class="mt-1 size-5 shrink-0 text-leaf" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {d.url ? (
+                    <a class="btn btn-primary mt-8" href={d.url} rel="noopener">{vi.project.visit} {d.title}</a>
+                  ) : (
+                    entry.id === "optima" && <p class="mt-8"><DevFlag note="URL công khai của OPTIMA (SPEC Q4)" /></p>
+                  )}
+                </div>
+                <div class="flex flex-col gap-6">
+                  {d.image ? null : (
+                    dev && (
+                      <div class="grid aspect-[16/10] place-items-center rounded-xl border-2 border-dashed border-line bg-surface-2 p-6 text-center">
+                        <DevFlag note={entry.id === "optima" ? "ảnh demo OPTIMA, chỉ dùng bản đồ giả định" : "ảnh minh họa"} />
+                      </div>
+                    )
+                  )}
+                  <dl class="grid gap-4 text-sm">
+                    <div>
+                      <dt class="text-muted">{vi.project.research}</dt>
+                      <dd class="mt-1 font-semibold">
+                        {d.research.length > 0
+                          ? d.research.map((r, i) => <>{i > 0 && " · "}<a class="link" href={`/nghien-cuu/#${r}`}>{researchTitles[r] ?? r}</a></>)
+                          : <DevFlag />}
+                      </dd>
+                    </div>
+                    {meta.map(([label, value]) =>
+                      isFilled(value) ? (
+                        <div><dt class="text-muted">{label}</dt><dd class="mt-1 font-semibold">{value}</dd></div>
+                      ) : (
+                        dev && <div><dt class="text-muted">{label}</dt><dd class="mt-1"><DevFlag /></dd></div>
+                      ),
+                    )}
+                  </dl>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    ))
+  }
+</BaseLayout>

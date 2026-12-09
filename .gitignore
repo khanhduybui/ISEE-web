@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+test-results/
+playwright-report/
+.lighthouseci/
+tests/e2e/screenshots/
+
+# Log sinh ra khi chạy trình duyệt/đo hiệu năng
+*.log

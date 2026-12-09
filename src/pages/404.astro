@@ -1,0 +1,15 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { vi } from "../i18n/vi";
+---
+<BaseLayout title="Không tìm thấy trang">
+  <section class="container-x py-24 sm:py-32">
+    <p class="eyebrow">404</p>
+    <h1 class="mt-3 text-4xl font-bold sm:text-5xl">Không tìm thấy trang này</h1>
+    <p class="mt-4 max-w-xl text-lg text-muted">Đường dẫn có thể đã thay đổi. Bạn có thể quay về trang chủ hoặc xem các hướng nghiên cứu.</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a class="btn btn-primary" href="/">{vi.home}</a>
+      <a class="btn btn-ghost" href="/nghien-cuu/">{vi.nav[0].label}</a>
+    </div>
+  </section>
+</BaseLayout>

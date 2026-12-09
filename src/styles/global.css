@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Token màu (SPEC §4, D8). Tỉ lệ tương phản đã tính trong SPEC. */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #eef3f6;
+  --ink: #0b1e2c;
+  --muted: #475569;
+  --line: #d9e2ea;
+  --leaf: #237a23;
+  --sun: #f59e0b;
+  --sky: #0369a1;
+  --btn: #0b1e2c;
+  --btn-ink: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #07111c;
+  --surface: #0c1a28;
+  --surface-2: #10233a;
+  --ink: #e6edf3;
+  --muted: #94a3b8;
+  --line: #1c3249;
+  --leaf: #8fd92f;
+  --sun: #fbbf24;
+  --sky: #38bdf8;
+  --btn: #8fd92f;
+  --btn-ink: #0b1e2c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-leaf: var(--leaf);
+  --color-sun: var(--sun);
+  --color-sky: var(--sky);
+  --color-btn: var(--btn);
+  --color-btn-ink: var(--btn-ink);
+  --color-leaf-hi: #8fd92f;
+  --color-leaf-lo: #2e9e2e;
+  --color-navy: #0b1e2c;
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 3px solid var(--sky);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection { background: #8fd92f; color: #0b1e2c; }
+}
+
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) { .container-x { padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) { .container-x { padding-inline: 2rem; } }
+
+  .eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--leaf);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--btn); color: var(--btn-ink); }
+  .btn-primary:hover { box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--btn) 70%, transparent); }
+  .btn-ghost { border: 1.5px solid var(--line); color: var(--ink); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+  .btn-ghost:hover { border-color: var(--ink); }
+
+  .link {
+    color: var(--leaf);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+
+  /* Viền gradient lá: chi tiết nhận diện lấy từ logo. */
+  .leaf-rule {
+    height: 3px;
+    width: 3rem;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #8fd92f, #2e9e2e);
+  }
+
+  /* Số thứ tự thuần trang trí: vẽ bằng pseudo-element để không thành chữ nội dung. */
+  .deco-num::before { content: attr(data-num); }
+
+  /* Đánh dấu chỉ thấy khi chạy dev (SPEC D2). */
+  .dev-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border: 1.5px dashed #d97706;
+    border-radius: 0.375rem;
+    background: #fffbeb;
+    color: #78350f;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .dev-hidden { outline: 2px dashed #d97706; outline-offset: 4px; opacity: 0.75; }
+}
+
+/* Hiện dần khi cuộn tới: chỉ áp dụng khi có JS, tắt khi giảm chuyển động. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0s);
+}
+.js [data-reveal].is-in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .btn, .btn:hover { transition: none; transform: none; }
+}
+
+html.js.snap-page { --hero-header-overlap: 4rem; }
+html.snap-page {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--leaf) 48%, var(--muted)) transparent;
+}
+
+/* Trang chủ: lướt ngang từng màn hình trên máy tính/tablet (SPEC D16).
+   <main> là dải trượt ngang, mỗi .snap-section rộng đúng một màn hình; footer nằm bên dưới.
+   Điện thoại giữ cuộn dọc thường (vuốt ngang trên điện thoại dễ đụng thao tác "quay lại" của trình duyệt). */
+@media (min-width: 768px) and (min-height: 600px) {
+  html.snap-page main {
+    flex: none;
+    display: flex;
+    height: 100svh;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  html.snap-page main::-webkit-scrollbar { display: none; }
+  /* Trong lúc chạy hiệu ứng chuyển mục bằng JS, tạm tắt snap để trình duyệt không kéo giật giữa chừng. */
+  html.snap-page main.is-sliding { scroll-snap-type: none; }
+  html.snap-page .snap-section {
+    flex: 0 0 100%;
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  /* Header dính nằm đè lên dải trượt: chừa chỗ cho nó ở mọi mục trừ phần đầu (phần đầu tự xử lý). */
+  html.snap-page .snap-section:not([data-hero]) { padding-top: 4rem; }
+  html.snap-page .snap-section > * { flex: none; }
+
+  /* Nội dung mỗi mục trượt vào từ bên phải, cùng chiều lướt. */
+  html.js.snap-page main [data-reveal] { transform: translateX(40px); }
+  html.js.snap-page main [data-reveal].is-in { transform: none; }
+
+  /* Thanh điều hướng các mục (tạo bằng JS trong section-pager.ts). */
+  .slide-nav {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(12px);
+    color: var(--ink);
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease;
+  }
+  .slide-nav.is-away { opacity: 0; pointer-events: none; }
+  .slide-count { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .slide-count b { color: var(--ink); }
+  .slide-name { min-width: 7.5rem; font-size: 0.875rem; font-weight: 600; }
+  .slide-segs { display: flex; gap: 0.25rem; }
+  .slide-seg { position: relative; width: 2.25rem; height: 1.5rem; }
+  .slide-seg::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 calc(50% - 1.5px);
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+    transition: background-color 0.3s ease;
+  }
+  .slide-seg[aria-current="true"]::before { background: var(--leaf); }
+  .slide-seg:hover::before { background: color-mix(in srgb, var(--leaf) 60%, transparent); }
+  .slide-arrow {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.375rem;
+  }
+  .slide-arrow:hover:not(:disabled) { background: var(--surface-2); }
+  .slide-arrow:disabled { opacity: 0.35; }
+}
+.slide-nav { display: none; }
+@media (min-width: 768px) and (min-height: 600px) {
+  .slide-nav { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js.snap-page main [data-reveal] { transform: none; }
+  .slide-nav, .slide-seg::before { transition: none; }
+}

@@ -1,0 +1,59 @@
+---
+import site from "../data/site.json";
+import { isFilled } from "../lib/visibility";
+import { vi } from "../i18n/vi";
+import DevFlag from "./DevFlag.astro";
+
+type Stat = { label: string; value: string; unit?: string };
+const all = site.stats as Stat[];
+const filled = all.filter((s) => isFilled(s.value));
+// Dev: hiện đủ các ô để thấy chỗ thiếu. Production: chỉ ô có số; không có ô nào thì ẩn cả dải.
+const shown = import.meta.env.DEV ? all : filled;
+---
+{
+  shown.length > 0 && (
+    <section aria-label={vi.sections.stats} class="rounded-2xl border border-line bg-surface">
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-6 p-6 sm:grid-cols-3 lg:grid-cols-5">
+        {shown.map((s, i) => (
+          <div class="flex flex-col-reverse gap-1" data-reveal style={`--reveal-delay:${i * 60}ms`}>
+            <dt class="text-sm text-muted">{s.label}</dt>
+            <dd class="text-3xl font-bold tabular-nums sm:text-4xl">
+              {isFilled(s.value) ? (
+                <>
+                  <span data-count={/^\d+$/.test(s.value) ? s.value : undefined}>{s.value}</span>
+                  {s.unit && <span class="ml-1 text-xl text-muted">{s.unit}</span>}
+                </>
+              ) : (
+                <DevFlag />
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+<script>
+  // Đếm số lên một lần khi cuộn tới; tắt khi giảm chuyển động.
+  const els = document.querySelectorAll<HTMLElement>("[data-count]");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const el = e.target as HTMLElement;
+        const to = Number(el.dataset.count);
+        const t0 = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(1, (now - t0) / 1200);
+          el.textContent = String(Math.round(to * (1 - (1 - p) ** 3)));
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    });
+    els.forEach((el) => io.observe(el));
+  }
+</script>

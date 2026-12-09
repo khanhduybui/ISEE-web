@@ -1,0 +1,29 @@
+---
+import { vi } from "../i18n/vi";
+---
+<section class="snap-section relative isolate overflow-hidden bg-navy text-white dark:bg-[#040b13]" aria-labelledby="cta-title" data-slide-label="Hợp tác">
+  <svg class="absolute inset-0 -z-10 h-full w-full opacity-[0.12]" aria-hidden="true">
+    <defs>
+      <pattern id="cta-grid" width="56" height="34" patternUnits="userSpaceOnUse" patternTransform="skewX(-24)">
+        <rect x="2" y="2" width="52" height="30" rx="2" fill="none" stroke="#8fd92f" stroke-width="1.2"></rect>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#cta-grid)"></rect>
+  </svg>
+  <div class="absolute -top-32 left-1/2 -z-10 size-[28rem] -translate-x-1/2 rounded-full bg-sun/20 blur-3xl" aria-hidden="true"></div>
+  <div class="container-x py-20">
+    <h2 id="cta-title" class="max-w-2xl text-3xl font-bold sm:text-4xl" data-reveal>Cùng đưa AI vào năng lượng và môi trường</h2>
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
+      <div class="rounded-xl border border-white/15 bg-white/5 p-6 backdrop-blur" data-reveal>
+        <p class="text-sm font-semibold tracking-wider text-leaf-hi uppercase">Doanh nghiệp và đối tác</p>
+        <p class="mt-3 text-lg text-slate-200">Có dữ liệu vận hành và một bài toán cụ thể? Lab có thể làm thử trên dữ liệu của bạn.</p>
+        <a href="/lien-he/#hop-tac" class="btn mt-6 bg-leaf-hi text-navy">{vi.ctaPartner}</a>
+      </div>
+      <div class="rounded-xl border border-white/15 bg-white/5 p-6 backdrop-blur" data-reveal style="--reveal-delay:100ms">
+        <p class="text-sm font-semibold tracking-wider text-sun uppercase">Sinh viên và học viên</p>
+        <p class="mt-3 text-lg text-slate-200">Muốn làm đề tài AI trên dữ liệu nhà máy thật? Xem hướng đề tài và cách ứng tuyển.</p>
+        <a href="/lien-he/#tham-gia" class="btn mt-6 border border-white/40 text-white hover:border-white">{vi.ctaJoin}</a>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,91 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import DevFlag from "../components/DevFlag.astro";
+import site from "../data/site.json";
+import { vi } from "../i18n/vi";
+import { isFilled } from "../lib/visibility";
+
+const hasEmail = isFilled(site.email);
+const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
+const cards = [
+  {
+    id: "hop-tac",
+    eyebrow: "Doanh nghiệp, đối tác nghiên cứu, tài trợ",
+    title: "Tôi muốn hợp tác",
+    body: "Cho lab biết nhà máy hoặc tổ chức của bạn, bài toán đang gặp và loại dữ liệu đang có. Lab sẽ phản hồi để trao đổi khả năng làm thử.",
+    subject: "[Hợp tác] Đề xuất hợp tác với ISEE Lab",
+    cta: vi.ctaPartner,
+  },
+  {
+    id: "tham-gia",
+    eyebrow: "Sinh viên, học viên",
+    title: "Tôi muốn tham gia",
+    body: "Giới thiệu ngắn về bản thân và hướng nghiên cứu bạn quan tâm.",
+    subject: "[Tham gia] Ứng tuyển vào ISEE Lab",
+    cta: vi.ctaJoin,
+  },
+];
+const info = [
+  { label: "Email", value: site.email, href: hasEmail ? `mailto:${site.email}` : undefined },
+  { label: "Điện thoại", value: site.phone, href: isFilled(site.phone) ? `tel:${site.phone.replace(/\s/g, "")}` : undefined },
+  { label: "Địa chỉ", value: site.address, href: undefined },
+];
+---
+<BaseLayout title="Liên hệ và tham gia" description="Liên hệ ISEE Lab để hợp tác nghiên cứu, làm thử trên dữ liệu nhà máy, hoặc tham gia lab.">
+  <PageHeader eyebrow="Liên hệ" title="Liên hệ và tham gia" lead="Chọn đúng mục để thư của bạn đến đúng người." />
+
+  <section class="container-x grid gap-6 py-14 md:grid-cols-2">
+    {
+      cards.map((c, i) => (
+        <article id={c.id} class="flex flex-col rounded-2xl border border-line bg-surface p-6 sm:p-8" data-reveal style={`--reveal-delay:${i * 80}ms`}>
+          <p class="eyebrow">{c.eyebrow}</p>
+          <h2 class="mt-2 text-2xl font-bold">{c.title}</h2>
+          <p class="mt-3 text-muted">{c.body}</p>
+          {c.id === "tham-gia" && <p class="mt-3"><DevFlag note="quy trình ứng tuyển, danh sách đề tài" /></p>}
+          <div class="mt-auto pt-8">
+            {hasEmail ? (
+              <a class="btn btn-primary" href={mail(c.subject)}>{c.cta}</a>
+            ) : import.meta.env.DEV ? (
+              <DevFlag note="email chung (site.json → email)" />
+            ) : (
+              <p class="text-muted">Email liên hệ sẽ được cập nhật.</p>
+            )}
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="container-x pb-20" aria-labelledby="info-title">
+    <h2 id="info-title" class="text-sm font-semibold tracking-wider text-muted uppercase">Thông tin liên hệ</h2>
+    <dl class="mt-6 grid gap-6 border-t border-line pt-6 sm:grid-cols-3">
+      {
+        info.map((x) =>
+          isFilled(x.value) ? (
+            <div>
+              <dt class="text-sm text-muted">{x.label}</dt>
+              <dd class="mt-1 text-lg font-semibold">{x.href ? <a class="link" href={x.href}>{x.value}</a> : x.value}</dd>
+            </div>
+          ) : (
+            import.meta.env.DEV && (
+              <div>
+                <dt class="text-sm text-muted">{x.label}</dt>
+                <dd class="mt-1"><DevFlag /></dd>
+              </div>
+            )
+          ),
+        )
+      }
+      <div>
+        <dt class="text-sm text-muted">Đơn vị</dt>
+        <dd class="mt-1 text-lg font-semibold">{site.university}</dd>
+      </div>
+    </dl>
+    {isFilled(site.mapUrl) ? (
+      <a class="btn btn-ghost mt-8" href={site.mapUrl} rel="noopener">Xem bản đồ</a>
+    ) : (
+      <p class="mt-8"><DevFlag note="link Google Maps (site.json → mapUrl)" /></p>
+    )}
+  </section>
+</BaseLayout>

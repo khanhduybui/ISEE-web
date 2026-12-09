@@ -1,0 +1,20 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { formatDate } from "../lib/format";
+import { vi } from "../i18n/vi";
+import DevFlag from "./DevFlag.astro";
+
+interface Props {
+  entry: CollectionEntry<"news">;
+  hidden?: boolean;
+}
+const { entry, hidden = false } = Astro.props;
+---
+<article class:list={["relative flex h-full flex-col rounded-xl border border-line bg-surface p-6", hidden && "dev-hidden"]}>
+  <time class="text-sm text-muted tabular-nums" datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
+  <h3 class="mt-2 text-lg font-bold">
+    <a href={`/tin-tuc/${entry.id}/`} class="after:absolute after:inset-0 hover:text-leaf">{entry.data.title}</a>
+  </h3>
+  <p class="mt-2 text-muted">{entry.data.summary}</p>
+  {hidden && <p class="relative mt-4"><DevFlag label={vi.dev.hidden} note={vi.dev.draft} /></p>}
+</article>

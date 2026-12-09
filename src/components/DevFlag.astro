@@ -1,0 +1,15 @@
+---
+/** Nhãn [CẦN ĐIỀN]: chỉ render khi chạy dev, production không có (SPEC D2). */
+import { PLACEHOLDER } from "../lib/visibility";
+interface Props {
+  note?: string;
+  label?: string;
+  class?: string;
+}
+const { note, label = PLACEHOLDER, class: className } = Astro.props;
+---
+{import.meta.env.DEV && (
+  <span class:list={["dev-flag", className]} data-dev-only>
+    {label}{note && <span class="font-normal">· {note}</span>}
+  </span>
+)}

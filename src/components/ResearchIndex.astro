@@ -1,0 +1,165 @@
+---
+/**
+ * Mục Hướng nghiên cứu ở trang chủ, kiểu mục lục: danh sách đánh số kẻ mảnh,
+ * ảnh bên trái đổi theo hướng đang trỏ chuột/focus (SPEC D15). Vừa một màn hình.
+ */
+import type { CollectionEntry } from "astro:content";
+import type { Shown } from "../lib/visibility";
+import DevFlag from "./DevFlag.astro";
+import { vi } from "../i18n/vi";
+import { researchImages } from "../data/research-images";
+
+interface Props {
+  items: Shown<CollectionEntry<"research">>[];
+}
+const { items } = Astro.props;
+const num = (i: number) => String(i + 1).padStart(2, "0");
+---
+<div class="ri" data-research-index>
+  <div class="ri-head">
+    <p class="eyebrow ri-eyebrow">Nghiên cứu</p>
+    <h2 id="research-title" class="mt-3 text-4xl font-bold text-white lg:text-5xl">{vi.sections.research}</h2>
+    <p class="mt-4 max-w-md text-lg text-slate-300">{vi.sections.researchLead}</p>
+    <a class="ri-all mt-6 inline-flex items-center gap-2 font-semibold text-white" href="/nghien-cuu/">
+      {vi.allResearch}
+      <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </a>
+  </div>
+
+  <div class="ri-figure" aria-hidden="true">
+    {
+      items.map(({ entry: r }, i) =>
+        researchImages[r.id] ? (
+          <img class:list={["ri-img", i === 0 && "is-active"]} data-ri-img src={researchImages[r.id]} width="480" height="480" loading="lazy" decoding="async" alt="" />
+        ) : (
+          <span class:list={["ri-img", i === 0 && "is-active"]} data-ri-img />
+        ),
+      )
+    }
+  </div>
+
+  <ol class="ri-list" role="list">
+    {
+      items.map(({ entry: r, hidden }, i) => (
+        <li class:list={[hidden && "dev-hidden"]}>
+          <a class:list={["ri-row", i === 0 && "is-active"]} data-ri-row href={`/nghien-cuu/#${r.id}`} aria-labelledby={`ri-${r.id}`}>
+            <span class="deco-num ri-num" data-num={num(i)} aria-hidden="true"></span>
+            <div class="min-w-0">
+              {hidden && <span class="mb-2 block"><DevFlag label={vi.dev.hidden} note={vi.dev.researchDraft} /></span>}
+              <h3 id={`ri-${r.id}`} class="text-xl font-bold text-white xl:text-2xl">{r.data.title}</h3>
+              {r.data.titleEn && <span class="mt-1 block text-sm text-slate-400" lang="en">{r.data.titleEn}</span>}
+              <span class="mt-2 block text-base leading-relaxed text-slate-300">{r.data.summary}</span>
+            </div>
+            <svg class="ri-arrow size-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .ri {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .ri :focus-visible { outline-color: #8fd92f; }
+  .ri-eyebrow { color: #8fd92f; }
+  .ri-all { text-decoration: underline; text-decoration-color: #8fd92f; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .ri-all:hover { color: #8fd92f; }
+
+  .ri-figure { display: none; }
+
+  .ri-list { border-bottom: 1px solid rgb(255 255 255 / 0.14); }
+  .ri-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 1.25rem;
+    gap: 1rem;
+    padding: 1.25rem 0.25rem 1.25rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+  }
+  /* Vạch xanh lá chạy dọc đường kẻ trên của dòng đang chọn. */
+  .ri-row::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #8fd92f;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .ri-row.is-active::before { transform: scaleX(1); }
+  .ri-num {
+    padding-top: 0.3rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgb(148 163 184);
+    transition: color 0.3s ease;
+  }
+  .ri-row.is-active .ri-num { color: #8fd92f; }
+  .ri-arrow {
+    margin-top: 0.35rem;
+    color: rgb(148 163 184);
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+  .ri-row.is-active .ri-arrow { color: #8fd92f; transform: translateX(4px); }
+
+  @media (min-width: 1024px) {
+    .ri {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas: "head list" "figure list";
+      grid-template-rows: auto 1fr;
+      column-gap: 4rem;
+      row-gap: 2rem;
+    }
+    .ri-head { grid-area: head; }
+    .ri-list { grid-area: list; align-self: center; }
+    .ri-figure {
+      grid-area: figure;
+      display: block;
+      position: relative;
+      align-self: end;
+      aspect-ratio: 4 / 3;
+      max-height: 22rem;
+      overflow: hidden;
+      border-radius: 0.375rem;
+      background: rgb(255 255 255 / 0.06);
+    }
+    .ri-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .ri-img.is-active { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ri-row::before, .ri-num, .ri-arrow, .ri-img { transition: none; }
+    .ri-row.is-active .ri-arrow { transform: none; }
+  }
+</style>
+
+<script>
+  // Trỏ chuột hoặc focus vào một hướng: đánh dấu dòng đó và đổi ảnh tương ứng.
+  document.querySelectorAll<HTMLElement>("[data-research-index]").forEach((root) => {
+    const rows = [...root.querySelectorAll<HTMLElement>("[data-ri-row]")];
+    const imgs = [...root.querySelectorAll<HTMLElement>("[data-ri-img]")];
+    const select = (i: number) => {
+      rows.forEach((el, k) => el.classList.toggle("is-active", k === i));
+      imgs.forEach((el, k) => el.classList.toggle("is-active", k === i));
+    };
+    rows.forEach((row, i) => {
+      row.addEventListener("pointerenter", () => select(i));
+      row.addEventListener("focus", () => select(i));
+    });
+  });
+</script>

@@ -1,0 +1,41 @@
+---
+import Logo from "./Logo.astro";
+import DevFlag from "./DevFlag.astro";
+import site from "../data/site.json";
+import { vi } from "../i18n/vi";
+import { isFilled } from "../lib/visibility";
+
+const year = new Date().getFullYear();
+const hasContact = isFilled(site.email) || isFilled(site.address);
+---
+<footer class="relative overflow-hidden bg-navy text-slate-300 dark:bg-[#040b13]">
+  <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-leaf-hi/60 to-transparent"></div>
+  <div class="container-x grid gap-10 py-14 md:grid-cols-[1.3fr_1fr_1fr]">
+    <div>
+      <Logo class="h-8 w-auto text-white" />
+      <p class="mt-4 max-w-xs text-[0.95rem]">{site.fullName}</p>
+      <p class="mt-2 text-[0.95rem] text-slate-400">{site.university}</p>
+    </div>
+    <nav aria-label="Chân trang">
+      <h2 class="text-sm font-semibold tracking-wider text-white uppercase">ISEE Lab</h2>
+      <ul class="mt-4 space-y-2">
+        {vi.nav.map((n) => <li><a class="hover:text-white" href={n.href}>{n.label}</a></li>)}
+      </ul>
+    </nav>
+    {(hasContact || import.meta.env.DEV) && (
+    <div>
+      <h2 class="text-sm font-semibold tracking-wider text-white uppercase">{vi.footer.contact}</h2>
+      <ul class="mt-4 space-y-2">
+        <li>{isFilled(site.email) ? <a class="hover:text-white" href={`mailto:${site.email}`}>{site.email}</a> : <DevFlag note="email chung" />}</li>
+        <li>{isFilled(site.address) ? site.address : <DevFlag note="địa chỉ" />}</li>
+      </ul>
+    </div>
+    )}
+  </div>
+  <div class="border-t border-white/10">
+    <div class="container-x flex flex-col gap-2 py-5 text-sm text-slate-400 sm:flex-row sm:justify-between">
+      <p>© {year} {site.name} · {site.university}</p>
+      <p>{vi.footer.note}</p>
+    </div>
+  </div>
+</footer>

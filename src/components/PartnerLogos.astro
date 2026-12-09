@@ -1,0 +1,29 @@
+---
+import site from "../data/site.json";
+import { vi } from "../i18n/vi";
+import DevFlag from "./DevFlag.astro";
+
+type Partner = { name: string; logo: string; url?: string; consent?: boolean };
+// Chỉ hiện đối tác đã đồng ý bằng văn bản (SPEC §9, ý tưởng §8.3).
+const partners = (site.partners as Partner[]).filter((p) => p.consent === true);
+---
+{
+  partners.length > 0 ? (
+    <div class="mt-10" aria-labelledby="partners-title">
+      <h3 id="partners-title" class="text-sm font-semibold tracking-wider text-muted uppercase">{vi.sections.partners}</h3>
+      <ul class="mt-4 flex flex-wrap items-center gap-x-12 gap-y-6">
+        {partners.map((p) => (
+          <li>
+            <img src={p.logo} alt={p.name} class="h-10 w-auto opacity-80 grayscale transition hover:opacity-100 hover:grayscale-0" loading="lazy" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : (
+    import.meta.env.DEV && (
+      <p class="mt-8">
+        <DevFlag note="logo đối tác: chỉ thêm khi đối tác đồng ý bằng văn bản (site.json → partners, consent: true)" />
+      </p>
+    )
+  )
+}

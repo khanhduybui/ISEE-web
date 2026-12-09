@@ -1,0 +1,202 @@
+---
+import Logo from "./Logo.astro";
+import { vi } from "../i18n/vi";
+
+interface Props {
+  blendWithHero?: boolean;
+}
+const { blendWithHero = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\/?$/, "/");
+const isCurrent = (href: string) => path.startsWith(href);
+---
+<header
+  class="site-header sticky top-0 z-50"
+  data-hero-overlay={blendWithHero || undefined}
+>
+  <div class="container-x flex h-16 items-center justify-between gap-4">
+    <a href="/" class="flex items-center text-ink" aria-label={`ISEE Lab, ${vi.home}`}>
+      <Logo class="h-7 w-auto sm:h-8" title="ISEE LAB" />
+    </a>
+
+    <div class="flex items-center gap-1 md:gap-2">
+      <nav id="site-nav" aria-label="Chính" class="site-nav">
+        <ul class="flex flex-col gap-1 md:flex-row md:items-center md:gap-1">
+          {
+            vi.nav.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={isCurrent(item.href) ? "page" : undefined}
+                  class="nav-link block rounded-md px-3 py-3 text-[0.95rem] font-semibold text-muted transition-colors hover:text-ink md:py-2 aria-[current=page]:text-ink"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <button
+        type="button"
+        class="theme-toggle grid size-11 place-items-center rounded-md text-ink hover:bg-surface-2"
+        data-theme-toggle
+        aria-label={vi.themeToDark}
+        data-label-dark={vi.themeToDark}
+        data-label-light={vi.themeToLight}
+      >
+        <svg class="icon-moon size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke-linejoin="round"></path>
+        </svg>
+        <svg class="icon-sun size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="menu-toggle grid size-11 place-items-center rounded-md text-ink hover:bg-surface-2 md:hidden"
+        aria-controls="site-nav"
+        aria-expanded="false"
+        aria-label={vi.menu}
+        data-label-open={vi.menu}
+        data-label-close={vi.closeMenu}
+      >
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path class="bar-top" d="M4 7h16"></path>
+          <path class="bar-bot" d="M4 17h16"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header::before,
+  .site-header[data-hero-overlay]::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  .site-header::before {
+    z-index: -1;
+    inset: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(14px);
+    transition: opacity 240ms ease-out;
+  }
+  :global(.js) .site-header[data-hero-overlay] {
+    margin-bottom: calc(-1 * var(--hero-header-overlap));
+  }
+  .site-header[data-hero-overlay]::before {
+    border-bottom: 0;
+    background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 85%, transparent));
+  }
+  :global(.js) .site-header[data-hero-overlay]:not(.is-scrolled, :has(.menu-toggle[aria-expanded="true"]))::before {
+    opacity: 0;
+  }
+  .site-header[data-hero-overlay]:not(.is-scrolled) .nav-link { color: var(--ink); }
+  .site-header[data-hero-overlay]::after {
+    inset: auto 0 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--leaf), #8fd92f);
+    transform: scaleX(var(--reading-progress, 0));
+    transform-origin: left;
+  }
+
+  .nav-link[aria-current="page"] {
+    background-image: linear-gradient(90deg, #8fd92f, #2e9e2e);
+    background-size: calc(100% - 1.5rem) 2px;
+    background-position: 0.75rem calc(100% - 4px);
+    background-repeat: no-repeat;
+  }
+  .icon-sun { display: none; }
+  :global(.dark) .icon-sun { display: block; }
+  :global(.dark) .icon-moon { display: none; }
+
+  .bar-top, .bar-bot { transition: transform 0.25s ease; transform-origin: 12px 12px; }
+  .menu-toggle[aria-expanded="true"] .bar-top { transform: translateY(5px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] .bar-bot { transform: translateY(-5px) rotate(-45deg); }
+
+  /* Điện thoại: menu là tấm thả xuống dưới header. Không có JS thì luôn hiện. */
+  @media (max-width: 767.98px) {
+    :global(.js) .site-nav {
+      position: absolute;
+      inset: 4rem 0 auto 0;
+      padding: 0.5rem 1rem 1rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 16px 32px -24px rgb(11 30 44 / 0.5);
+    }
+    :global(.js) .site-nav:not(.is-open) { display: none; }
+    :global(html:not(.js)) .site-nav ul { flex-direction: row; flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar-top, .bar-bot, .site-header::before { transition: none; }
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const heroHeader = document.querySelector<HTMLElement>("[data-hero-overlay]");
+  const scroller = document.scrollingElement;
+  if (heroHeader && scroller) {
+    let frame = 0;
+    // Trang chủ trên máy tính lướt ngang (SPEC D16): tiến độ tính cả quãng trượt ngang của <main>.
+    const track = document.querySelector<HTMLElement>("main");
+    const updateHeader = () => {
+      frame = 0;
+      const horizontal = !!track && getComputedStyle(track).overflowX === "auto";
+      const x = horizontal ? track!.scrollLeft : 0;
+      const xMax = horizontal ? track!.scrollWidth - track!.clientWidth : 0;
+      const maxScroll = scroller.scrollHeight - scroller.clientHeight + xMax;
+      const progress = maxScroll > 0 ? Math.min(1, Math.max(0, (scrollY + x) / maxScroll)) : 0;
+      heroHeader.style.setProperty("--reading-progress", progress.toString());
+      heroHeader.classList.toggle("is-scrolled", scrollY + x > 24);
+    };
+    const scheduleUpdate = () => {
+      if (!frame) frame = requestAnimationFrame(updateHeader);
+    };
+    updateHeader();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    track?.addEventListener("scroll", scheduleUpdate, { passive: true });
+    const size = new ResizeObserver(scheduleUpdate);
+    size.observe(document.body);
+    size.observe(root);
+  }
+
+  const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+  const syncThemeLabel = () => {
+    if (!themeBtn) return;
+    const dark = root.classList.contains("dark");
+    themeBtn.setAttribute("aria-label", (dark ? themeBtn.dataset.labelLight : themeBtn.dataset.labelDark) ?? "");
+  };
+  syncThemeLabel();
+  themeBtn?.addEventListener("click", () => {
+    const dark = !root.classList.contains("dark");
+    root.classList.toggle("dark", dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#07111c" : "#f8fafc");
+    try {
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    } catch {}
+    syncThemeLabel();
+  });
+
+  const menuBtn = document.querySelector<HTMLButtonElement>(".menu-toggle");
+  const nav = document.getElementById("site-nav");
+  const setMenu = (open: boolean) => {
+    if (!menuBtn || !nav) return;
+    nav.classList.toggle("is-open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", (open ? menuBtn.dataset.labelClose : menuBtn.dataset.labelOpen) ?? "");
+  };
+  menuBtn?.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menuBtn?.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      menuBtn.focus();
+    }
+  });
+</script>

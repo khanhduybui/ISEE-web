@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { vi } from "../i18n/vi";
+import DevFlag from "./DevFlag.astro";
+
+interface Props {
+  entry: CollectionEntry<"projects">;
+  hidden?: boolean;
+}
+const { entry, hidden = false } = Astro.props;
+const d = entry.data;
+---
+<a
+  href={`/san-pham/#${entry.id}`}
+  class:list={[
+    "group relative flex h-full flex-col rounded-xl border border-line bg-surface p-6 transition-colors hover:border-ink",
+    hidden && "dev-hidden",
+  ]}
+>
+  <span class="text-xs font-semibold tracking-wider text-muted uppercase">{d.kind === "product" ? vi.project.product : vi.project.project}</span>
+  <span class="mt-2 text-xl font-bold">{d.title}</span>
+  <span class="mt-2 text-muted">{d.summary}</span>
+  <span class="mt-auto inline-flex items-center gap-1 pt-5 font-semibold text-leaf">
+    {vi.readMore}
+    <svg class="size-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </span>
+  {hidden && <span class="absolute top-4 right-4"><DevFlag label={vi.dev.hidden} note={vi.dev.needPublic} /></span>}
+</a>

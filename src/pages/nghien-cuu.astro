@@ -1,0 +1,137 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import DevFlag from "../components/DevFlag.astro";
+import CtaBand from "../components/CtaBand.astro";
+import { researchImages } from "../data/research-images";
+import { vi } from "../i18n/vi";
+import { notDraft, selectVisible } from "../lib/visibility";
+
+// Hướng nghiên cứu ở mức tầm nhìn (Y_TUONG.md §8.1). Bố cục kiểu bài viết dài: mục lục → từng chương.
+const research = selectVisible(await getCollection("research"), notDraft, import.meta.env.DEV);
+const num = (i: number) => String(i + 1).padStart(2, "0");
+---
+<BaseLayout title="Nghiên cứu" description="Các hướng nghiên cứu của ISEE Lab: hệ thống thông minh cho năng lượng và môi trường bền vững.">
+  <section class="container-x grid gap-12 pt-16 pb-20 sm:pt-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-20">
+    <div>
+      <p class="eyebrow">Nghiên cứu</p>
+      <h1 class="mt-4 text-5xl font-bold sm:text-6xl">{vi.sections.research}</h1>
+      <p class="mt-6 max-w-2xl text-xl text-muted">{vi.sections.researchLead}</p>
+      <p class="mt-4"><DevFlag note="danh sách hướng nghiên cứu chính thức" /></p>
+    </div>
+    <nav aria-label="Các hướng nghiên cứu">
+      <ol class="toc border-t-2 border-ink">
+        {
+          research.map(({ entry: r }, i) => (
+            <li>
+              <a class="toc-row" href={`#${r.id}`}>
+                <span class="deco-num toc-num" data-num={num(i)} aria-hidden="true"></span>
+                <span class="font-semibold">{r.data.title}</span>
+                <svg class="toc-arrow size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </section>
+
+  {
+    research.map(({ entry: r, hidden }, i) => (
+      <section
+        id={r.id}
+        class:list={["border-t border-line", i % 2 === 0 && "bg-surface-2/60", hidden && "dev-hidden"]}
+        aria-labelledby={`${r.id}-title`}
+      >
+        <div class="container-x grid gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-20">
+          <div class="lg:sticky lg:top-24 lg:self-start">
+            <span class="deco-num chapter-num" data-num={num(i)} aria-hidden="true"></span>
+            {researchImages[r.id] && (
+              <img
+                class="mt-6 aspect-[4/3] w-full rounded-md object-cover sm:max-w-md lg:max-w-none"
+                src={researchImages[r.id]}
+                width="480"
+                height="480"
+                loading="lazy"
+                decoding="async"
+                alt=""
+              />
+            )}
+          </div>
+
+          <div class="max-w-3xl" data-reveal>
+            {hidden && <p class="mb-4"><DevFlag label={vi.dev.hidden} note={vi.dev.researchDraft} /></p>}
+            <h2 id={`${r.id}-title`} class="text-4xl font-bold sm:text-5xl">{r.data.title}</h2>
+            {r.data.titleEn && <p class="mt-3 text-lg font-semibold text-sky" lang="en">{r.data.titleEn}</p>}
+            <p class="mt-8 border-l-2 border-leaf pl-5 text-xl leading-snug font-semibold sm:text-2xl sm:leading-snug">{r.data.summary}</p>
+            {r.data.description && <p class="mt-6 text-lg text-muted">{r.data.description}</p>}
+
+            {!!r.data.topics?.length && (
+              <div class="mt-12">
+                <h3 id={`${r.id}-topics`} class="eyebrow">Chủ đề nghiên cứu</h3>
+                <ul class="mt-4 border-b border-line" aria-labelledby={`${r.id}-topics`}>
+                  {r.data.topics.map((topic, k) => (
+                    <li class="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-4 border-t border-line py-4 text-lg">
+                      <span class="text-sm font-semibold text-muted tabular-nums" aria-hidden="true">{i + 1}.{k + 1}</span>
+                      <span>{topic}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {!!r.data.tags?.length && (
+              <ul class="tags mt-6 flex flex-wrap text-sm text-muted" aria-label="Từ khoá">
+                {r.data.tags.map((t) => <li>{t}</li>)}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+    ))
+  }
+
+  <CtaBand />
+</BaseLayout>
+
+<style>
+  .toc-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 1rem;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+    transition: color 0.2s ease;
+  }
+  .toc-row:hover { color: var(--leaf); }
+  .toc-num {
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--leaf);
+  }
+  .toc-arrow { align-self: center; color: var(--muted); transition: transform 0.2s ease; }
+  .toc-row:hover .toc-arrow { transform: translateY(2px); color: var(--leaf); }
+
+  /* Số chương: chữ hiển thị lớn, thuần trang trí. */
+  .chapter-num {
+    display: block;
+    font-size: clamp(4.5rem, 3rem + 5vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    color: var(--leaf);
+  }
+
+  .tags li + li::before {
+    content: "·";
+    margin-inline: 0.6rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc-row, .toc-arrow { transition: none; }
+    .toc-row:hover .toc-arrow { transform: none; }
+  }
+</style>

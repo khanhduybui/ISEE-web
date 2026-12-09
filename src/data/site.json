@@ -1,0 +1,36 @@
+{
+  "name": "ISEE Lab",
+  "fullName": "Phòng thí nghiệm Hệ thống thông minh cho Năng lượng và Môi trường bền vững",
+  "fullNameEn": "Intelligent Systems for Sustainable Energy and Environment",
+  "university": "Đại học Bách khoa Hà Nội",
+  "tagline": "AI cho hệ thống năng lượng",
+  "lede": "Từ dữ liệu nhà máy thật đến sản phẩm vận hành.",
+  "email": "[CẦN ĐIỀN]",
+  "phone": "[CẦN ĐIỀN]",
+  "address": "[CẦN ĐIỀN]",
+  "mapUrl": "",
+  "stats": [
+    {
+      "label": "năm hoạt động",
+      "value": "[CẦN ĐIỀN]"
+    },
+    {
+      "label": "thành viên",
+      "value": "[CẦN ĐIỀN]"
+    },
+    {
+      "label": "công bố khoa học",
+      "value": "[CẦN ĐIỀN]"
+    },
+    {
+      "label": "dự án",
+      "value": "[CẦN ĐIỀN]"
+    },
+    {
+      "label": "quy mô nhà máy đã làm",
+      "value": "[CẦN ĐIỀN]",
+      "unit": "MW"
+    }
+  ],
+  "partners": []
+}

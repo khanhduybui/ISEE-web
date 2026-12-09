@@ -32,3 +32,17 @@ Chủ lab không chọn thiết kế bản 08/12. Đã gỡ cực quang, sao l�
 |---|---|---|
 | Trang chủ | 95 · LCP 2,6s · TBT 0 | 97 · LCP 2,3s · TBT 0 · CLS 0 |
 | Nghiên cứu | 91 · LCP 3,3s · TBT 0 | 98 · LCP 2,2s · TBT 0 · CLS 0 |
+
+## 09/12: mục Nghiên cứu nền ảnh cảnh 3D + thẻ kính mờ
+
+Lighthouse trang chủ: mobile 97 · LCP 2,4s · TBT 0 · CLS 0. Desktop dao động mạnh ở **cả bản gốc** (commit c65a602) lẫn bản mới, vì lúc cảnh 3D khởi động (một tác vụ 100–900 ms quanh mốc 0,8s, "Unattributable") có khi rơi vào khung đo TBT, có khi không.
+
+| Biến thể (desktop, mỗi dòng ≥3 lần) | TBT | Kết luận |
+|---|---|---|
+| Bản gốc c65a602 | 0, 0, 0, 170, 90, 720, 240 ms | Dao động sẵn có |
+| Bản mới | 70, 470, 140, 300, 50, 20, 320 ms | Cùng dải với bản gốc |
+| Bỏ ảnh nền | 0, 400, 290, 130, 20 ms | Không phải nguyên nhân |
+| Bỏ 4 sơ đồ canvas | 140, 260, 60, 420, 50 ms | Không phải nguyên nhân |
+| Bỏ `backdrop-filter` | 410, 80, 130, 150, 160 ms | Không phải nguyên nhân |
+
+Giữ nguyên thiết kế. Nếu cần điểm desktop ổn định: cân nhắc khởi động cảnh 3D muộn hơn (sau TTI), chưa làm.

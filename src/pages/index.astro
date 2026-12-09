@@ -6,6 +6,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
 import StatStrip from "../components/StatStrip.astro";
 import ResearchIndex from "../components/ResearchIndex.astro";
+import { Picture } from "astro:assets";
+import researchBgLight from "../assets/research/bg-light.jpg";
+import researchBgDark from "../assets/research/bg-dark.jpg";
 import ProductCard from "../components/ProductCard.astro";
 import PartnerLogos from "../components/PartnerLogos.astro";
 import NewsCard from "../components/NewsCard.astro";
@@ -29,8 +32,12 @@ const arrow = `<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="curre
   <Hero />
 
   <!-- Nghiên cứu -->
-  <section class="snap-section bg-navy text-white dark:bg-[#040b13]" aria-labelledby="research-title" data-slide-label="Nghiên cứu">
-    <div class="research-container container-x py-16 md:py-10">
+  <section class="snap-section research-section relative isolate overflow-hidden" aria-labelledby="research-title" data-slide-label="Nghiên cứu">
+    <!-- Nền: chụp từ chính cảnh 3D ở phần đầu trang (scripts/capture-research-bg.mjs), góc thấp nhìn trời, nắng chiều. -->
+    <Picture class="research-bg research-bg-light" src={researchBgLight} formats={["avif", "webp"]} widths={[960, 1600, 2560]} sizes="100vw" alt="" loading="lazy" decoding="async" />
+    <Picture class="research-bg research-bg-dark" src={researchBgDark} formats={["avif", "webp"]} widths={[960, 1600, 2560]} sizes="100vw" alt="" loading="lazy" decoding="async" />
+    <div class="research-shade" aria-hidden="true"></div>
+    <div class="research-container container-x pt-16 pb-14 md:pt-7 md:pb-24">
       <ResearchIndex items={research} />
     </div>
   </section>
@@ -148,8 +155,50 @@ const arrow = `<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="curre
 </BaseLayout>
 
 <style>
-  @media (min-width: 1440px) {
-    .research-container { max-width: 88rem; }
+  .research-section {
+    --exhibit-ink: #0b1e2c;
+    --exhibit-accent: #237a23;
+    color: var(--exhibit-ink);
+    background: #c9dcea; /* màu trời, hiện khi ảnh chưa tải */
+  }
+  :global(.dark) .research-section {
+    --exhibit-ink: #e6edf3;
+    --exhibit-accent: #8fd92f;
+    background: #26364c;
+  }
+  .research-section :global(.research-bg) {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 62%;
+    pointer-events: none;
+  }
+  .research-section :global(.research-bg-dark) { display: none; }
+  :global(.dark) .research-section :global(.research-bg-light) { display: none; }
+  :global(.dark) .research-section :global(.research-bg-dark) { display: block; }
+  /* Lớp phủ như phần đầu trang: mờ dần ở mép trên để header và tiêu đề luôn đủ tương phản. */
+  .research-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent), transparent 14rem),
+      linear-gradient(0deg, color-mix(in srgb, var(--bg) 25%, transparent), transparent 30%);
+  }
+  /* Sân khấu 3D đang chạy (SPEC D17): nền là chính cảnh 3D phía sau (kèm lớp phủ của phần đầu trang), bỏ ảnh tĩnh. */
+  @media (min-width: 768px) and (min-height: 600px) {
+    :global(html[data-stage="live"]) .research-section { background: transparent; }
+    :global(html[data-stage="live"]) .research-section :global(.research-bg) { display: none; }
+    /* Thẻ đứng trong cảnh (SPEC D18): tiêu đề ở trên, phần còn lại của màn hình là cảnh. */
+    :global(html.snap-page) .research-section { justify-content: flex-start; }
+    .research-container { padding-top: clamp(1.25rem, 4.5svh, 3rem); }
+  }
+  .research-container {
+    max-width: 112rem;
   }
 </style>
 

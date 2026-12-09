@@ -44,15 +44,15 @@ const hasPrefix = mainName !== site.fullName;
     <div class="hero-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
   </div>
 
-  <div class="container-x hero-content relative flex flex-col pb-14 md:justify-center md:pb-12">
+  <div class="container-x hero-content relative flex flex-col pb-14 md:pb-12">
     <div class="max-w-2xl lg:max-w-[44rem]">
-      <p class="eyebrow">{site.name} · {site.university}</p>
+      <p class="eyebrow hero-eyebrow">{site.name} · {site.university}</p>
       <h1 id="hero-title" class="mt-4 font-bold">
         {hasPrefix && <span class="block text-xl tracking-normal text-muted sm:text-2xl">Phòng thí nghiệm</span>}
         <span class="hero-name mt-1 block">{mainName}</span>
       </h1>
-      <p class="mt-4 text-base font-semibold tracking-wide text-leaf sm:text-lg" lang="en">ISEE: {site.fullNameEn}</p>
-      <div class="mt-8 flex flex-wrap gap-3">
+      <p class="hero-en mt-5 text-lg font-semibold tracking-wide text-leaf sm:text-xl" lang="en">ISEE: {site.fullNameEn}</p>
+      <div class="hero-cta mt-8 flex flex-wrap gap-3">
         <a class="btn btn-primary" href="/lien-he/#hop-tac">
           {vi.ctaPartner}
           <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -70,7 +70,8 @@ const hasPrefix = mainName !== site.fullName;
   @media (min-width: 768px) {
     .hero-content {
       min-height: calc(100svh - 4rem + var(--hero-header-overlap, 0px));
-      padding-top: calc(3rem + var(--hero-header-overlap, 0px));
+      /* Cụm chữ đặt sát phía trên (cách header ~3.5rem), không căn giữa màn hình. */
+      padding-top: calc(clamp(2.5rem, 7svh, 5rem) + var(--hero-header-overlap, 0px));
     }
   }
 
@@ -107,6 +108,9 @@ const hasPrefix = mainName !== site.fullName;
     :global(.dark) .hero-shot-dark { display: block; }
   }
   .hero-canvas { opacity: 0; transition: opacity 1s ease; }
+  /* Góc nhìn Nghiên cứu (SPEC D18): thẻ trải đều hai bên nên bỏ lớp phủ sáng bên trái của phần đầu trang. */
+  .hero-scrim { transition: opacity 0.9s ease; }
+  :global(html[data-view="research"]) .hero-scrim { opacity: 0; }
   .hero-canvas:global(.is-ready) { opacity: 1; }
 
   /* Lớp phủ để chữ luôn đủ tương phản trên nền 3D; vẫn để lộ cảnh phía sau. */
@@ -140,6 +144,12 @@ const hasPrefix = mainName !== site.fullName;
   const force3d = params.has("force3d");
   const staticAt = params.has("t") && Number.isFinite(Number(params.get("t"))) ? Number(params.get("t")) : undefined;
   const wants3d = force3d || matchMedia("(min-width: 768px)").matches;
+  // ?cam=x,y,z,lx,ly,lz[,fov]: camera cố định, chỉ để chụp ảnh nền (scripts/capture-research-bg.mjs).
+  const camArg = params.get("cam")?.split(",").map(Number);
+  const camera =
+    camArg && camArg.length >= 6 && camArg.every(Number.isFinite)
+      ? { position: camArg.slice(0, 3) as [number, number, number], lookAt: camArg.slice(3, 6) as [number, number, number], fov: camArg[6] }
+      : undefined;
 
   async function boot() {
     if (!canvas || saveData || !wants3d) return;
@@ -148,7 +158,19 @@ const hasPrefix = mainName !== site.fullName;
       handle = await mountHeroScene(canvas, {
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         staticAt,
+        camera,
       });
+      // Sân khấu chung (SPEC D17): cảnh 3D đứng yên phía sau phần đầu trang và mục Nghiên cứu, camera bay giữa hai góc nhìn.
+      // Không bật khi giảm chuyển động hoặc đang chụp ảnh (?t, ?cam): mục Nghiên cứu dùng ảnh nền tĩnh.
+      const motionOk = !matchMedia("(prefers-reduced-motion: reduce)").matches && staticAt === undefined && !camera;
+      if (motionOk) {
+        const root = document.documentElement;
+        root.dataset.stage = "live";
+        if (root.dataset.view === "research") handle.setView("research", 0);
+        // Thẻ Hướng nghiên cứu neo vào cảnh (ResearchIndex.astro) lấy handle ở đây; có thể tải trước hoặc sau sự kiện.
+        (window as Window & { __heroStage?: HeroSceneHandle }).__heroStage = handle;
+        document.dispatchEvent(new CustomEvent("stage:ready", { detail: handle }));
+      }
     } catch (err) {
       // Không có WebGL hoặc lỗi khởi tạo: giữ lớp SVG tĩnh.
       canvas.dataset.state = "failed";
@@ -161,6 +183,12 @@ const hasPrefix = mainName !== site.fullName;
     "requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 800);
   if (document.readyState === "complete") idle(boot);
   else window.addEventListener("load", () => idle(boot), { once: true });
+
+  // Bộ điều khiển lướt (section-pager.ts) báo đổi góc nhìn khi chuyển giữa phần đầu trang và mục Nghiên cứu.
+  document.addEventListener("stage:view", (e) => {
+    const { view, duration } = (e as CustomEvent<{ view: "hero" | "research"; duration?: number }>).detail;
+    handle?.setView(view, duration);
+  });
 
   window.addEventListener("pagehide", () => handle?.destroy(), { once: true });
 </script>

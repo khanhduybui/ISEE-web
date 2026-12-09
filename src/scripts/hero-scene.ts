@@ -44,11 +44,29 @@ export interface HeroSceneOptions {
   reducedMotion: boolean;
   /** Cố định cảnh ở một thời điểm (0 = bình minh, 0.5 = trưa, 1 = hoàng hôn, >1 = đêm). Dùng để xem thử/chụp ảnh. */
   staticAt?: number;
+  /** Đặt camera cố định (chỉ dùng khi chụp ảnh nền cho mục khác, xem scripts/capture-research-bg.mjs). */
+  camera?: { position: [number, number, number]; lookAt: [number, number, number]; fov?: number };
 }
+
+export type HeroView = "hero" | "research";
 
 export interface HeroSceneHandle {
   destroy: () => void;
+  /** Bay camera sang góc nhìn khác (hiệu ứng Morph giữa phần đầu trang và mục Nghiên cứu, SPEC D17). */
+  setView: (view: HeroView, durationMs?: number) => void;
+  /**
+   * Neo các điểm vào thế giới 3D (thẻ Hướng nghiên cứu "đứng" trong cảnh, SPEC D18). Mỗi điểm cho bằng vị trí trên màn hình
+   * ở góc nhìn Nghiên cứu (x, y: 0–1, y là chân thẻ) và tỉ lệ cỡ (1 = gần, nhỏ hơn = xa hơn). Mỗi khung gọi cb với vị trí
+   * chiếu (px, theo khung canvas) và tỉ lệ cỡ theo khoảng cách hiện tại tới camera. Trả về hàm huỷ.
+   */
+  trackAnchors: (specs: AnchorSpec[], cb: (points: AnchorPoint[]) => void) => () => void;
 }
+
+export interface AnchorSpec { x: number; y: number; scale: number }
+export interface AnchorPoint { x: number; y: number; scale: number; depth: number }
+
+/** Góc nhìn mục Nghiên cứu: camera thấp nhìn lên trời, hàng pin ở chân trời (cùng góc với ảnh nền dự phòng). */
+const RESEARCH_POSE = { position: new Vector3(0, 4, 40), lookAt: new Vector3(6, 9, -20), fov: 45 };
 
 // Một ngày 28 giây: mặt trời và tấm pin chuyển động thong thả, êm (16 giây trước đây trông vội).
 const DAY_SECONDS = 28;
@@ -433,6 +451,41 @@ export async function mountHeroScene(canvas: HTMLCanvasElement, opts: HeroSceneO
   }
 
   // --- Camera, kích thước ---
+  // --- Điểm neo (thẻ trong cảnh) ---
+  const NEAR_DIST = 18; // khoảng cách tới camera của thẻ gần (tỉ lệ 1) ở góc nhìn Nghiên cứu
+  let anchorSpecs: AnchorSpec[] = [];
+  let anchorCb: ((points: AnchorPoint[]) => void) | null = null;
+  const anchors: { pos: Vector3; dist: number; scale: number }[] = [];
+  const refCam = new PerspectiveCamera(RESEARCH_POSE.fov, 1, 0.1, 260);
+  const tmpV = new Vector3();
+  const buildAnchors = () => {
+    anchors.length = 0;
+    if (!anchorSpecs.length) return;
+    refCam.aspect = camera.aspect;
+    refCam.updateProjectionMatrix();
+    refCam.position.copy(RESEARCH_POSE.position);
+    refCam.lookAt(RESEARCH_POSE.lookAt);
+    refCam.updateMatrixWorld();
+    for (const a of anchorSpecs) {
+      const dist = NEAR_DIST / a.scale;
+      tmpV.set(a.x * 2 - 1, 1 - a.y * 2, 0.5).unproject(refCam).sub(refCam.position).normalize();
+      anchors.push({ pos: refCam.position.clone().addScaledVector(tmpV, dist), dist, scale: a.scale });
+    }
+  };
+  const emitAnchors = () => {
+    if (!anchorCb || !anchors.length) return;
+    const w = host.clientWidth || 1;
+    const h = host.clientHeight || 1;
+    camera.updateMatrixWorld();
+    anchorCb(
+      anchors.map((a) => {
+        tmpV.copy(a.pos).project(camera);
+        const depth = camera.position.distanceTo(a.pos);
+        return { x: ((tmpV.x + 1) / 2) * w, y: ((1 - tmpV.y) / 2) * h, scale: (a.scale * a.dist) / depth, depth };
+      }),
+    );
+  };
+
   const pointer = { x: 0, y: 0 };
   const camOffset = new Vector3();
   let resolutionScale = 1;
@@ -453,14 +506,44 @@ export async function mountHeroScene(canvas: HTMLCanvasElement, opts: HeroSceneO
       camBase.set(0, 8.5, 34);
       world.position.x = 0;
     }
+    if (opts.camera) {
+      camBase.set(...opts.camera.position);
+      lookAt.set(...opts.camera.lookAt);
+      if (opts.camera.fov) camera.fov = opts.camera.fov;
+      world.position.x = 0;
+    }
+    camera.userData.baseFov = camera.fov;
     camera.updateProjectionMatrix();
+    buildAnchors();
   };
+  // Chuyển góc nhìn: viewMix 0 = phần đầu trang, 1 = mục Nghiên cứu; nội suy ease-in-out bậc 3.
+  let viewFrom = 0;
+  let viewTo = 0;
+  let viewStart = 0;
+  let viewDur = 1;
+  let viewMix = 0;
+  const camPos = new Vector3();
+  const camLook = new Vector3();
+  const easeView = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const placeCamera = (dt: number, snap = false) => {
     const k = snap ? 1 : 1 - Math.exp(-2.5 * dt);
     camOffset.x += (pointer.x * 1.6 - camOffset.x) * k;
     camOffset.y += (-pointer.y * 0.8 - camOffset.y) * k;
-    camera.position.copy(camBase).add(camOffset);
-    camera.lookAt(lookAt);
+    if (viewStart) {
+      const t = Math.min(1, (performance.now() - viewStart) / viewDur);
+      viewMix = viewFrom + (viewTo - viewFrom) * easeView(t);
+      if (t >= 1) viewStart = 0;
+    }
+    const baseFov: number = camera.userData.baseFov ?? camera.fov;
+    camPos.copy(camBase).lerp(RESEARCH_POSE.position, viewMix);
+    camLook.copy(lookAt).lerp(RESEARCH_POSE.lookAt, viewMix);
+    const fov = baseFov + (RESEARCH_POSE.fov - baseFov) * viewMix;
+    if (Math.abs(camera.fov - fov) > 1e-3) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    camera.position.copy(camPos).add(camOffset);
+    camera.lookAt(camLook);
     sky.position.copy(camera.position);
   };
 
@@ -501,6 +584,7 @@ export async function mountHeroScene(canvas: HTMLCanvasElement, opts: HeroSceneO
   const renderStatic = () => {
     simTime = (opts.staticAt ?? STATIC_DAY_FRACTION) * DAY_SECONDS;
     placeCamera(0, true);
+    emitAnchors();
     update(simTime, 0, true);
     renderer.render(scene, camera);
   };
@@ -544,6 +628,8 @@ export async function mountHeroScene(canvas: HTMLCanvasElement, opts: HeroSceneO
     }
     const t0 = perf ? performance.now() : 0;
     placeCamera(dt);
+    // Chỉ chiếu điểm neo khi đang ở (hoặc đang bay tới/rời) góc nhìn Nghiên cứu.
+    if (viewMix > 0 || viewStart) emitAnchors();
     update(simTime, dt);
     renderer.render(scene, camera);
     if (perf) {
@@ -619,6 +705,31 @@ export async function mountHeroScene(canvas: HTMLCanvasElement, opts: HeroSceneO
   canvas.classList.add("is-ready");
 
   return {
+    trackAnchors(specs, cb) {
+      anchorSpecs = specs;
+      anchorCb = cb;
+      buildAnchors();
+      placeCamera(0, true);
+      emitAnchors();
+      return () => {
+        anchorCb = null;
+        anchorSpecs = [];
+        anchors.length = 0;
+      };
+    },
+    setView(view, durationMs = 1400) {
+      const target = view === "research" ? 1 : 0;
+      if (staticScene || stopped || durationMs <= 0) {
+        viewMix = target;
+        viewStart = 0;
+        if (staticScene || stopped) renderStatic();
+        return;
+      }
+      viewFrom = viewMix;
+      viewTo = target;
+      viewDur = durationMs;
+      viewStart = performance.now();
+    },
     destroy() {
       cancelAnimationFrame(raf);
       ro.disconnect();

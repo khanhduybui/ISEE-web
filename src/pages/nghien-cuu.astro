@@ -3,7 +3,7 @@ import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import DevFlag from "../components/DevFlag.astro";
 import CtaBand from "../components/CtaBand.astro";
-import { researchImages } from "../data/research-images";
+import ResearchDiagram from "../components/ResearchDiagram.astro";
 import { vi } from "../i18n/vi";
 import { notDraft, selectVisible } from "../lib/visibility";
 
@@ -16,7 +16,6 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     <div>
       <p class="eyebrow">Nghiên cứu</p>
       <h1 class="mt-4 text-5xl font-bold sm:text-6xl">{vi.sections.research}</h1>
-      <p class="mt-6 max-w-2xl text-xl text-muted">{vi.sections.researchLead}</p>
       <p class="mt-4"><DevFlag note="danh sách hướng nghiên cứu chính thức" /></p>
     </div>
     <nav aria-label="Các hướng nghiên cứu">
@@ -46,17 +45,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
         <div class="container-x grid gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-20">
           <div class="lg:sticky lg:top-24 lg:self-start">
             <span class="deco-num chapter-num" data-num={num(i)} aria-hidden="true"></span>
-            {researchImages[r.id] && (
-              <img
-                class="mt-6 aspect-[4/3] w-full rounded-md object-cover sm:max-w-md lg:max-w-none"
-                src={researchImages[r.id]}
-                width="480"
-                height="480"
-                loading="lazy"
-                decoding="async"
-                alt=""
-              />
-            )}
+            <div class="mt-6"><ResearchDiagram researchId={r.id} /></div>
           </div>
 
           <div class="max-w-3xl" data-reveal>

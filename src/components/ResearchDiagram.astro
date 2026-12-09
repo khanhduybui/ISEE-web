@@ -1,0 +1,121 @@
+﻿---
+import { DIAGRAM_HEIGHT, DIAGRAM_WIDTH, PLAIN_HEIGHT, researchDiagrams } from "../data/research-diagrams";
+
+interface Props {
+  researchId: string;
+  animated?: boolean;
+  /** Không khung giấy kẻ ô: sơ đồ vẽ thẳng lên nền của thẻ chứa nó (trang chủ). */
+  bare?: boolean;
+  /** Bỏ tiêu đề và chú giải trong hình (ít chữ). */
+  plain?: boolean;
+}
+const { researchId, animated = false, bare = false, plain = false } = Astro.props;
+const diagram = researchDiagrams[researchId];
+---
+{diagram && (
+  <span class:list={["research-diagram", bare && "is-bare"]}>
+    <canvas
+      width={DIAGRAM_WIDTH * 2}
+      height={(plain ? PLAIN_HEIGHT : DIAGRAM_HEIGHT) * 2}
+      data-kind={diagram.kind}
+      data-plain={plain || undefined}
+      data-animated={animated || undefined}
+      role="img"
+      aria-label={`${diagram.label} Dữ liệu minh họa.`}
+    ></canvas>
+    <noscript><span class="diagram-description">{diagram.label}</span></noscript>
+  </span>
+)}
+
+<style>
+  .research-diagram {
+    display: block;
+    width: min(100%, 31rem);
+    overflow: hidden;
+    border: 1px solid #526d5c66;
+    border-radius: 0.55rem 1.3rem 0.55rem 0.55rem;
+    background:
+      linear-gradient(#88a39820 1px, transparent 1px) 0 0 / 12px 12px,
+      linear-gradient(90deg, #88a39820 1px, transparent 1px) 0 0 / 12px 12px,
+      #f1f6ed;
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  .research-diagram.is-bare {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* Nền tối: nét vẽ màu đậm sẽ chìm, đảo sáng nhưng giữ sắc màu. */
+  :global(.dark) .is-bare canvas { filter: invert(1) hue-rotate(180deg) brightness(1.1); }
+  .diagram-description {
+    display: block;
+    padding: 0.65rem;
+    color: #254640;
+  }
+</style>
+
+<script>
+  import { drawResearchDiagram, type DiagramKind } from "../data/research-diagrams";
+
+  const frames = [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-kind]")].flatMap((canvas, i) => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return [];
+    ctx.scale(2, 2);
+    const kind = canvas.dataset.kind as DiagramKind;
+    const time = 2.6 + i * 0.55;
+    const plain = canvas.hasAttribute("data-plain");
+    drawResearchDiagram(ctx, kind, time, plain);
+    return canvas.hasAttribute("data-animated") ? [{ canvas, ctx, kind, time, plain, visible: false }] : [];
+  });
+
+  if (frames.length) {
+    const button = document.querySelector<HTMLButtonElement>("[data-diagram-motion]");
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    let playing = !preference.matches;
+    let raf = 0;
+    let last = 0;
+
+    function draw(now: number) {
+      raf = requestAnimationFrame(draw);
+      if (now - last < 39) return;
+      const dt = last ? Math.min(0.12, (now - last) / 1000) : 0;
+      last = now;
+      for (const frame of frames) {
+        if (!frame.visible) continue;
+        frame.time += dt;
+        drawResearchDiagram(frame.ctx, frame.kind, frame.time, frame.plain);
+      }
+    }
+    function sync() {
+      const active = playing && !document.hidden && frames.some(({ visible }) => visible);
+      if (active && !raf) raf = requestAnimationFrame(draw);
+      if (!active && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+      }
+    }
+    function setPlaying(next: boolean) {
+      playing = next;
+      if (button) button.setAttribute("aria-pressed", String(next));
+      sync();
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const frame = frames.find(({ canvas }) => canvas === target);
+        if (frame) frame.visible = isIntersecting;
+      }
+      sync();
+    });
+    frames.forEach(({ canvas }) => observer.observe(canvas));
+    if (button) {
+      button.hidden = false;
+      button.addEventListener("click", () => setPlaying(!playing));
+    }
+    document.addEventListener("visibilitychange", sync);
+    preference.addEventListener("change", () => setPlaying(!preference.matches));
+    setPlaying(playing);
+  }
+</script>

@@ -6,8 +6,11 @@
  * - Trackpad: khoá trong lúc chuyển và tới khi quán tính tắt hẳn, để một lần vuốt = một mục.
  * - Mục có nội dung cao hơn màn hình: cuộn dọc bên trong trước, tới mép mới chuyển mục.
  * - Sau mục cuối, lăn tiếp xuống footer; từ footer lăn lên thì về lại dải trượt.
+ * - Phần đầu trang ↔ Nghiên cứu (SPEC D17): hiệu ứng Morph thay cho trượt. Cảnh 3D là sân khấu chung đứng yên,
+ *   camera bay sang góc khác; tên lab biến thành tiêu đề mục (View Transitions API), phần còn lại mờ ra/vào.
  */
 const SLIDE_MS = 900;
+const MORPH_MS = 1300;
 // Quán tính coi như đã tắt khi không có sự kiện lăn trong khoảng này (máy chậm có thể giãn cách 150–250ms).
 const QUIET_MS = 300;
 
@@ -25,6 +28,54 @@ function init(track: HTMLElement) {
 
   let lockUntil = 0;
   let anim = 0;
+  let busy = false; // đang chạy hiệu ứng chuyển mục (sync() không tự đổi mục hiện tại)
+  const root = document.documentElement;
+  const stageLive = () => root.dataset.stage === "live" && !reduceMotion.matches;
+  const view = (i: number) => (i === 1 ? "research" : "hero");
+  const setView = (i: number, duration: number) =>
+    document.dispatchEvent(new CustomEvent("stage:view", { detail: { view: view(i), duration } }));
+
+  /** Đánh dấu mục hiện tại; mục mới vào chạy hiệu ứng vào cảnh (.is-entering, CSS). Sân khấu 3D chỉ hiện ở mục 0–1. */
+  let currentSlide = -1;
+  let enterTimer = 0;
+  function setCurrent(i: number, animate = true, stage = true) {
+    const list = slides();
+    list.forEach((s, k) => s.classList.toggle("is-current", k === i));
+    root.dataset.view = i === 1 ? "research" : i === 0 ? "hero" : "other";
+    if (stage) root.dataset.stageOn = i <= 1 ? "1" : "0";
+    if (animate && i !== currentSlide && list[i]) {
+      list.forEach((s) => s.classList.remove("is-entering"));
+      void list[i].offsetWidth; // chạy lại animation
+      list[i].classList.add("is-entering");
+      clearTimeout(enterTimer);
+      enterTimer = window.setTimeout(() => list[i].classList.remove("is-entering"), 1600);
+    }
+    currentSlide = i;
+  }
+
+  /** Morph giữa phần đầu trang (0) và Nghiên cứu (1). */
+  function morphTo(target: number) {
+    cancelAnimationFrame(anim);
+    busy = true;
+    lockUntil = performance.now() + MORPH_MS;
+    setView(target, 1400);
+    const update = () => {
+      track.scrollLeft = target * track.clientWidth;
+      setCurrent(target);
+    };
+    const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } })
+      .startViewTransition;
+    if (!vt) {
+      update();
+      window.setTimeout(() => (busy = false), MORPH_MS);
+      return;
+    }
+    root.dataset.morph = target === 1 ? "in" : "out";
+    vt.call(document, update).finished.finally(() => {
+      delete root.dataset.morph;
+      busy = false;
+    });
+  }
 
   // Đường cong vào chậm, ra chậm: trượt như lật trang, không giật ở đầu/cuối.
   const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -32,13 +83,23 @@ function init(track: HTMLElement) {
   function slideTo(i: number) {
     const list = slides();
     const target = Math.max(0, Math.min(list.length - 1, i));
+    const fromIndex = index();
+    if (target === fromIndex) return;
+    if (stageLive() && fromIndex + target === 1) return morphTo(target);
     const left = target * track.clientWidth;
     cancelAnimationFrame(anim);
     lockUntil = performance.now() + (reduceMotion.matches ? 120 : SLIDE_MS);
     if (reduceMotion.matches) {
       track.scrollLeft = left;
+      setCurrent(target);
       return;
     }
+    // Về lại mục 0–1: hiện sân khấu 3D ngay từ đầu (nó nằm sau các mục khác, không lộ ra sớm) và cho camera bay cùng lúc.
+    if (target <= 1) {
+      root.dataset.stageOn = "1";
+      setView(target, SLIDE_MS);
+    }
+    busy = true;
     const from = track.scrollLeft;
     const t0 = performance.now();
     track.classList.add("is-sliding");
@@ -46,9 +107,17 @@ function init(track: HTMLElement) {
       const p = Math.min(1, (now - t0) / SLIDE_MS);
       track.scrollLeft = from + (left - from) * ease(p);
       if (p < 1) anim = requestAnimationFrame(step);
-      else track.classList.remove("is-sliding");
+      else {
+        track.classList.remove("is-sliding");
+        busy = false;
+        setCurrent(target);
+      }
     };
     anim = requestAnimationFrame(step);
+    // Mục mới bắt đầu hiệu ứng vào cảnh khi đã trượt được nửa đường.
+    window.setTimeout(() => {
+      if (busy) setCurrent(target, true, false);
+    }, SLIDE_MS * 0.45);
   }
 
   /** Mục hiện tại còn cuộn dọc được theo hướng này không (nội dung cao hơn màn hình)? */
@@ -110,7 +179,7 @@ function init(track: HTMLElement) {
     if (!active() || e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    if (e.key === " " && t?.closest("button, a")) return; // Space trên nút/liên kết giữ hành vi mặc định
+    if (e.key === " " && t?.closest("button, a, summary")) return;
     if ((e.key === "Home" || e.key === "End") && scrollY <= 2) {
       e.preventDefault();
       return slideTo(e.key === "Home" ? 0 : slides().length - 1);
@@ -164,6 +233,11 @@ function init(track: HTMLElement) {
     frame = 0;
     const i = index();
     current = i;
+    // Cuộn không qua bộ điều khiển (vd. Tab tới mục khác): cập nhật mục hiện tại và góc camera.
+    if (!busy && active() && i !== currentSlide && !track.classList.contains("is-sliding")) {
+      setCurrent(i);
+      if (i <= 1) setView(i, SLIDE_MS);
+    }
     countEl.textContent = pad(i + 1);
     nameEl.textContent = label(list[i], i);
     segs.forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
@@ -177,5 +251,8 @@ function init(track: HTMLElement) {
   };
   track.addEventListener("scroll", schedule, { passive: true });
   addEventListener("scroll", schedule, { passive: true });
+  setCurrent(index(), false);
+  // Cảnh 3D tải xong muộn (sau khi trang hiện): đồng bộ góc nhìn với mục đang xem.
+  document.addEventListener("stage:ready", () => setCurrent(index(), false));
   sync();
 }
